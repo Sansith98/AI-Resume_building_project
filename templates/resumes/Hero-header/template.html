@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Resume – Hero Header</title>
+<style>
+  /* ===== A4 sizing + print ===== */
+  @page { size: A4; margin: 0; }
+  @media print {
+    html, body { width: 210mm; height: auto; }
+    .page { page-break-after: always; box-shadow:none; }
+    .sec, .avoid-break { break-inside: avoid; }
+  }
+
+  /* On-screen A4 pages */
+  body { margin: 0; background: #e9eef3; font-family: -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,Helvetica,sans-serif; }
+  .pages { width: 210mm; margin: 10mm auto; color:#2a2a2a; }
+  .page {
+    width: 210mm; height: 297mm; background: #fff;
+    box-shadow: 0 0 0.5mm rgba(0,0,0,.1);
+    position: relative; overflow: hidden; margin-bottom: 8mm;
+  }
+
+  /* Header (first page only) */
+  .header {
+    background: linear-gradient(135deg, #123a54 0%, #1c5679 100%);
+    color: #fff; padding: 16mm 18mm; box-sizing: border-box; position: relative;
+  }
+  .headwrap { padding-right: 60mm; }
+  .header .name { font-size: 28pt; font-weight: 800; letter-spacing: .3px; margin: 0; }
+  .header .role { font-size: 12pt; letter-spacing: 1px; text-transform: uppercase; opacity: .95; margin-top: 2mm; }
+
+  /* contact chips with tiny SVG icons */
+  .contact-chips { margin-top: 3mm; display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: 130mm; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; padding: 3px 8px; border-radius: 999px; font-size: 10.2pt; line-height: 1.2; white-space: nowrap; }
+  .chip a { color: #fff; text-decoration: none; } .chip a:hover { text-decoration: underline; }
+
+  /* SVG: inherit text color */
+  .ico { width: 12px; height: 12px; display: inline-flex; }
+  .ico svg { width: 12px; height: 12px; display: block; fill: currentColor; }
+
+  .header .avatar {
+    position: absolute; right: 18mm; top: 50%; transform: translateY(-50%);
+    width: 36mm; height: 36mm; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.6); background: #fff;
+  }
+
+  /* Content */
+  .content { padding: 14mm 18mm 18mm; box-sizing: border-box; color: #2a2a2a; }
+  .hr { height: 2px; background: #e8edf3; margin: 6mm 0; }
+  .sec { margin-bottom: 8mm; }
+  .sec h3 { margin: 0 0 4mm; font-size: 11.5pt; letter-spacing: 1.2px; color: #123a54; text-transform: uppercase; }
+  .small { font-size: 10.2pt; line-height: 1.45; }
+  .muted { color: #6b6b6b; }
+  .bullet { margin: 0 0 2mm; }
+
+  /* Shared “timeline” styling — used by all list sections */
+  .timeline { border-left: 3px solid #1c5679; margin-left: 1px; padding-left: 10px; }
+  .tl-item { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  .tl-title { font-weight: 700; }
+  .tl-meta  { font-size: 10pt; color: #386; margin: 1mm 0 2mm; }
+  .tl-item .bullet { margin-bottom: 2mm; }
+
+
+  /* Force inline SVG icons to inherit the surrounding text color, even if the
+   SVG paths use stroke or have a hard-coded fill/opacity */
+/* ---- normalize icon color inside header contact chips ---- */
+  .header .chip,
+  .header .chip a { color:#fff; }               /* text/link color */
+
+  .header .chip .ico,
+  .header .chip .ico-left { color:#fff; }       /* currentColor for icons */
+
+  .header .chip .ico svg *,
+  .header .chip .ico-left svg * {
+    fill:   currentColor !important;            /* for fill-based SVGs   */
+    stroke: currentColor !important;            /* for stroke-based SVGs */
+    opacity: 1 !important;                      /* defeat any faint alpha */
+  }
+
+
+
+  .ico { width:12px; height:12px; display:inline-flex; }
+  .ico svg { width:12px; height:12px; display:block; fill: currentColor; }
+
+  /* Skills chips (consistent) */
+  .skill-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip-skill { background:#eef5ff; color:#1c5679; border:1px solid #d9e7f7; padding:3px 8px; border-radius:999px; font-size:9.8pt; }
+</style>
+</head>
+<body>
+
+{% set d = d or {} %}
+{% set c = (d.get('contact') or {}) %}
+{% set edu = (d.get('education') or []) %}
+{% set work = (d.get('work') or []) %}
+{% set certs = (d.get('certifications') or []) %}
+{% set pubs = (d.get('publications') or []) %}
+{% set refs = (d.get('referees') or []) %}
+{% set skills = (d.get('skills') or []) %}
+{% set ach = (d.get('achievements') or []) %}
+{% set sports = (d.get('sports') or []) %}
+{% set sec = (d.get('secondary') or {}) %}
+{% set schools = (sec.get('schools') or []) %}
+{% set al = (sec.get('al') or []) %}
+{% set ol = (sec.get('ol') or []) %}
+{% set al_year = sec.get('al_year') %}
+{% set ol_year = sec.get('ol_year') %}
+
+{# ----- ICON MACRO & MAP (loads templates/resumes/SVG/*.svg) ----- #}
+{% macro icon(name) -%}
+  <span class="ico">{% include 'resumes/SVG/' ~ name ~ '.svg' ignore missing %}</span>
+{%- endmacro %}
+{% set kind2svg = {
+  'phone':'phone',
+  'mail':'email',
+  'addr':'location',
+  'link':'portfolio',
+  'gh':'github',
+  'in':'linkedin'
+} %}
+
+{% set L = namespace(items=[]) %}
+{% if c.get('address') %}{% set _ = L.items.append({'kind':'addr', 'label': c.get('address'), 'href': ''}) %}{% endif %}
+{% if c.get('email') %}{% set _ = L.items.append({'kind':'mail', 'label': c.get('email'), 'href': 'mailto:' ~ c.get('email') }) %}{% endif %}
+{% if c.get('phone') %}{% set _ = L.items.append({'kind':'phone', 'label': c.get('phone'), 'href': 'tel:' ~ c.get('phone')|replace(' ', '') }) %}{% endif %}
+{% if c.get('portfolio') %}{% set _ = L.items.append({'kind':'link', 'label': 'Portfolio', 'href': c.get('portfolio') }) %}{% endif %}
+{% if c.get('linkedin') %}{% set _ = L.items.append({'kind':'in', 'label': 'LinkedIn', 'href': c.get('linkedin') }) %}{% endif %}
+{% if c.get('github') %}{% set _ = L.items.append({'kind':'gh', 'label': 'GitHub', 'href': c.get('github') }) %}{% endif %}
+
+{% set cl = c.get('contact_line') %}
+{% if cl is mapping %}
+  {% set nscl = namespace(parts=[]) %}
+  {% if cl.get('address') %}{% set _ = nscl.parts.append(cl.get('address')) %}{% endif %}
+  {% if cl.get('email') %}{% set _ = nscl.parts.append(cl.get('email')) %}{% endif %}
+  {% if cl.get('phone') %}{% set _ = nscl.parts.append(cl.get('phone')) %}{% endif %}
+  {% set cl = " • ".join(nscl.parts) %}
+{% endif %}
+
+<div class="pages" id="pages">
+  <div class="page" id="page-1">
+    <header class="header">
+      <div class="headwrap">
+        <h1 class="name">{{ c.get('full_name') or 'Your Name' }}</h1>
+        {% if c.get('current_title') %}<div class="role">{{ c.get('current_title') }}</div>{% endif %}
+
+        {% if L.items %}
+          <div class="contact-chips">
+            {% for it in L.items %}
+              <span class="chip">
+                {{ icon(kind2svg.get(it.kind, 'link')) }}
+                {% if it.href %}<a href="{{ it.href }}">{{ it.label }}</a>{% else %}<span>{{ it.label }}</span>{% endif %}
+              </span>
+            {% endfor %}
+          </div>
+        {% elif cl %}
+          <div class="contact-chips">
+            <span class="chip">{{ icon('portfolio') }}<span>{{ cl }}</span></span>
+          </div>
+        {% endif %}
+      </div>
+      {% if c.get('photo') %}<img class="avatar" src="{{ c.get('photo') }}" alt="Photo">{% endif %}
+    </header>
+
+    <main class="content" id="content-root">
+      {% if d.get('profile') %}
+        <section class="sec avoid-break">
+          <h3>Profile</h3>
+          <div class="small">{{ d.get('profile') }}</div>
+        </section>
+        <div class="hr"></div>
+      {% endif %}
+
+      {% if work and work|length>0 %}
+      <!-- WORK: timeline style, per-item split -->
+      <section class="sec" data-title="Work Experience" data-split=".tl-item">
+        <h3>Work Experience</h3>
+        <div class="timeline">
+          {% for w in work %}
+            {% if w.get('title') or w.get('company') or (w.get('bullets') and w.get('bullets')|length>0) %}
+            <div class="tl-item avoid-break">
+              <div class="tl-title">{{ w.get('company','') }}{% if w.get('title') %} — {{ w.get('title') }}{% endif %}</div>
+              {% if w.get('period') %}<div class="tl-meta">{{ w.get('period') }}</div>{% endif %}
+              {% if w.get('bullets') %}
+                <div class="small">
+                  {% for b in (w.get('bullets') or []) %}{% if b %}<div class="bullet">• {{ b }}</div>{% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if certs and certs|length>0 %}
+      <!-- CERTIFICATIONS: timeline style + per-item split -->
+      <section class="sec" data-title="Certifications" data-split=".tl-item">
+        <h3>Certifications</h3>
+        <div class="timeline">
+          {% for ctf in certs %}
+            <div class="tl-item avoid-break">
+              <div class="tl-title">{{ ctf.get('name','') }}{% if ctf.get('issuer') %} — {{ ctf.get('issuer') }}{% endif %}</div>
+              {% set meta = [] %}
+              {% if ctf.get('issue') %}{% set _ = meta.append('Issued ' ~ ctf.get('issue')) %}{% endif %}
+              {% if ctf.get('expiry') %}{% set _ = meta.append('Expires ' ~ ctf.get('expiry')) %}{% endif %}
+              {% if ctf.get('credential_id') %}{% set _ = meta.append('ID: ' ~ ctf.get('credential_id')) %}{% endif %}
+              {% if meta %}<div class="tl-meta">{{ meta|join(' • ') }}</div>{% endif %}
+              {% if ctf.get('url') or ctf.get('description') %}
+                <div class="small">
+                  {% if ctf.get('url') %}<div class="bullet">• {{ ctf.get('url') }}</div>{% endif %}
+                  {% if ctf.get('description') %}
+                    {% for line in (ctf.get('description') or '').split('\n') if line.strip() %}
+                      <div class="bullet">• {{ line }}</div>
+                    {% endfor %}
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if skills and skills|length>0 %}
+      <section class="sec avoid-break">
+        <h3>Skills</h3>
+        <div class="skill-chips">
+          {% for s in skills %}{% if s %}<span class="chip-skill">{{ s }}</span>{% endif %}{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {# ---------- Tertiary education only ---------- #}
+      {% if edu and edu|length>0 %}
+      <section class="sec" data-title="Education" data-split=".tl-item">
+        <h3>Education</h3>
+        <div class="timeline">
+          {% for e in edu %}
+            {% set degdisplay = e.get('degree_and_type') or e.get('program') or e.get('type') %}
+            {% if e.get('university') or degdisplay %}
+            <div class="tl-item avoid-break">
+              <div class="tl-title">
+                {{ e.get('university','') }}{% if degdisplay %} — {{ degdisplay }}{% endif %}
+              </div>
+
+              {% set bits = [] %}
+              {% if e.get('period') %}{% set _ = bits.append(e.get('period')) %}{% endif %}
+              {% if e.get('gpa') %}{% set _ = bits.append('GPA: ' ~ e.get('gpa')) %}{% endif %}
+              {% if e.get('grade') %}{% set _ = bits.append(e.get('grade')) %}{% endif %}
+              {% if bits %}<div class="tl-meta">{{ bits|join(' • ') }}</div>{% endif %}
+
+              {% if e.get('thesis') or e.get('research') %}
+              <div class="small">
+                {% if e.get('thesis') %}<div class="bullet">• Thesis: {{ e.get('thesis') }}</div>{% endif %}
+                {% if e.get('research') %}
+                  {% for r in (e.get('research') or '').split('\n') if r.strip() %}
+                    <div class="bullet">• {{ r.strip() }}</div>
+                  {% endfor %}
+                {% endif %}
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {# ---------- Secondary education (separate section) ---------- #}
+      {% if (schools and schools|length) or (al and al|length) or (ol and ol|length) %}
+      <section class="sec" data-title="Secondary Education" data-split=".tl-item">
+        <h3>Secondary Education</h3>
+        <div class="timeline">
+
+          {# schools list #}
+          {% for sc in schools %}
+            {% if sc.get('name') %}
+            <div class="tl-item avoid-break">
+              <div class="tl-title">{{ sc.get('name') }}</div>
+              {% if sc.get('period') %}<div class="tl-meta">{{ sc.get('period') }}</div>{% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+
+          {# A/L #}
+          {% if al and al|length>0 %}
+          <div class="tl-item avoid-break">
+            <div class="tl-title">A/L{% if al_year %} — {{ al_year }}{% endif %}</div>
+            <div class="small">
+              {% for r in al %}
+                {% if r.get('subject') or r.get('grade') %}
+                  <div class="bullet">• {{ r.get('subject') }}: {{ r.get('grade') }}</div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {# O/L #}
+          {% if ol and ol|length>0 %}
+          <div class="tl-item avoid-break">
+            <div class="tl-title">O/L{% if ol_year %} — {{ ol_year }}{% endif %}</div>
+            <div class="small">
+              {% for r in ol %}
+                {% if r.get('subject') or r.get('grade') %}
+                  <div class="bullet">• {{ r.get('subject') }}: {{ r.get('grade') }}</div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+        </div>
+      </section>
+      {% endif %}
+
+
+      
+
+      {% if ach and ach|length>0 %}
+      <!-- ACHIEVEMENTS -->
+      <section class="sec" data-title="Achievements" data-split=".tl-item">
+        <h3>Achievements</h3>
+        <div class="timeline">
+          {% for a in ach %}{% if a %}
+          <div class="tl-item avoid-break">
+            <div class="small"><div class="bullet">• {{ a }}</div></div>
+          </div>
+          {% endif %}{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if sports and sports|length>0 %}
+      <!-- SPORTS/EXTRA -->
+      <section class="sec" data-title="Sports & Extracurriculars" data-split=".tl-item">
+        <h3>Sports & Extracurriculars</h3>
+        <div class="timeline">
+          {% for s in sports %}{% if s %}
+          <div class="tl-item avoid-break">
+            <div class="small"><div class="bullet">• {{ s }}</div></div>
+          </div>
+          {% endif %}{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if pubs and pubs|length>0 %}
+      <!-- PUBLICATIONS -->
+      <section class="sec" data-title="Publications" data-split=".tl-item">
+        <h3>Publications</h3>
+        <div class="timeline">
+          {% for p in pubs %}
+            {% if p.get('title') or p.get('venue') or p.get('link') or p.get('when') %}
+            <div class="tl-item avoid-break">
+              <div class="tl-title">{{ p.get('title','') }}{% if p.get('venue') %} — {{ p.get('venue') }}{% endif %}</div>
+              {% set meta = [] %}
+              {% if p.get('when') %}{% set _ = meta.append(p.get('when')) %}{% endif %}
+              {% if p.get('link') %}{% set _ = meta.append(p.get('link')) %}{% endif %}
+              {% if meta %}<div class="tl-meta">{{ meta|join(' • ') }}</div>{% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if refs and refs|length>0 %}
+      <section class="sec" data-title="Referees" data-split=".tl-item">
+        <h3>Referees</h3>
+        <div class="timeline">
+          {% for r in refs %}
+            {% if r.get('name') or r.get('position') or r.get('email') or r.get('mobile') %}
+            <div class="tl-item avoid-break">
+              <div class="tl-title">
+                {{ r.get('name') or '' }}{% if r.get('position') %} — {{ r.get('position') }}{% endif %}
+              </div>
+              <div class="small muted">
+                {% if r.get('email') %}<div>Email: {{ r.get('email') }}</div>{% endif %}
+                {% if r.get('mobile') %}<div>Mobile: {{ r.get('mobile') }}</div>{% endif %}
+              </div>
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+    </main>
+  </div>
+</div>
+
+<script>
+/* Pagination with per-item splitting (supports data-split).
+   Start in #page-1 .content; do not pre-create an empty page. */
+(function(){
+  const pagesWrap   = document.getElementById('pages');
+  const contentRoot = document.getElementById('content-root');
+  const blocks      = Array.from(contentRoot.children);
+  contentRoot.innerHTML = '';
+
+  const pageOf = (mainEl)=> mainEl.parentElement;
+  const isOverflow = (mainEl)=> pageOf(mainEl).scrollHeight > pageOf(mainEl).clientHeight + 1;
+
+  function makeNextPage(){
+    const p = document.createElement('div'); p.className = 'page';
+    const main = document.createElement('main'); main.className = 'content';
+    p.appendChild(main); pagesWrap.appendChild(p); return main;
+  }
+
+  // Start in the existing first page's content
+  let cur = document.querySelector('#page-1 .content');
+
+  function appendOrNew(el){
+    cur.appendChild(el);
+    if (isOverflow(cur)){
+      cur.removeChild(el);
+      cur = makeNextPage();
+      cur.appendChild(el);
+    }
+  }
+
+  function makeShell(fromBlock, cont=false){
+    const shell = document.createElement('section');
+    shell.className = fromBlock.className || 'sec';
+    if (!/(\s|^)sec(\s|$)/.test(shell.className)) shell.className += ' sec';
+    const title = fromBlock.getAttribute('data-title') || (fromBlock.querySelector('h3')?.textContent.trim() || '');
+    if (title){
+      const h = document.createElement('h3');
+      h.textContent = title + (cont ? ' (cont.)' : '');
+      shell.appendChild(h);
+    }
+    let inner;
+    if (fromBlock.querySelector('.timeline')) { inner = document.createElement('div'); inner.className = 'timeline'; }
+    else { inner = document.createElement('div'); inner.className = 'small'; }
+    shell.appendChild(inner);
+    return { shell, inner };
+  }
+
+  function splitHugeSection(sec){
+    const clone = sec.cloneNode(true);
+    const bullets = clone.querySelectorAll('.bullet');
+    if (!bullets.length){ appendOrNew(sec); return; }
+    const title = sec.getAttribute('data-title') || (sec.querySelector('h3')?.textContent.trim() || 'Section');
+    const first = document.createElement('section');
+    first.className = sec.className || 'sec';
+    const h1 = document.createElement('h3'); h1.textContent = title; first.appendChild(h1);
+    const s1 = document.createElement('div'); s1.className='small'; first.appendChild(s1);
+    appendOrNew(first);
+    for (const li of bullets){
+      s1.appendChild(li.cloneNode(true));
+      if (isOverflow(cur)){
+        s1.removeChild(s1.lastElementChild);
+        cur = makeNextPage();
+        const nx = document.createElement('section'); nx.className = sec.className || 'sec';
+        const h2 = document.createElement('h3'); h2.textContent = title + ' (cont.)'; nx.appendChild(h2);
+        const s2 = document.createElement('div'); s2.className='small'; nx.appendChild(s2);
+        s2.appendChild(li.cloneNode(true));
+        cur.appendChild(nx);
+      }
+    }
+  }
+
+  for (const b of blocks){
+    const splitSel = b.getAttribute('data-split');
+    if (!splitSel){
+      appendOrNew(b);
+      if (isOverflow(cur)){ cur.removeChild(b); splitHugeSection(b); }
+      continue;
+    }
+    const items = Array.from(b.querySelectorAll(splitSel));
+    const { shell, inner } = makeShell(b, false);
+    appendOrNew(shell);
+
+    for (const it of items){
+      inner.appendChild(it);
+      if (isOverflow(cur)){
+        inner.removeChild(it);
+        cur = makeNextPage();
+        const nxt = makeShell(b, true);
+        cur.appendChild(nxt.shell);
+        nxt.inner.appendChild(it);
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>

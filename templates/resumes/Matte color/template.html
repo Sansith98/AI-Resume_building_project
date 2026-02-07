@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ d.contact.full_name or '' }} — Resume</title>
+
+<!--
+Matte Hero Header (first page only) with beveled photo and contact SVGs
+- First page: hero layout (name, role, summary on dark card; centered beveled photo; right-side contact list with SVG icons)
+- Other pages: compact band header with name + role + page number
+- Photo preview only on page 1
+- Balanced paginator preserved; Skills and Referees multi-column handling preserved
+-->
+
+<style>
+  :root{
+    /* ===== Matte palette (Adjusted colors to match the darker card) ===== */
+    --brand:  #222A30;   /* Very dark grey/near-black */
+    --accent: #2e6a73;   /* muted teal */
+    --accent-warm:#d4a74a; /* warm title accent (optional) */
+    --paper:  #fafbfc;   /* soft off-white */
+    --shell:  #eef1f5;   /* app bg */
+    --ink:    #1f2933;   /* body text */
+    --muted:  #66748a;   /* secondary text */
+    --rule:   #e6e9ee;   /* hairline rules */
+
+    /* Geometry */
+    --page-w: 210mm; --page-h: 297mm;
+
+    /* Photo bevel (matte) */
+    --photo-bdr:#d7e0e8;        /* inner crisp border */
+    --photo-sh: rgba(0,0,0,.10);
+    --photo-hi: rgba(255,255,255,.22);
+
+    /* Skills meter geometry (for perfect dot alignment) */
+    --dot: 7px;
+    --dot-gap: 2px;
+    --meter-w: calc(var(--dot)*5 + var(--dot-gap)*4);
+  }
+
+  @page { size: A4; margin: 0; }
+  html,body{ background:var(--shell); margin:0; color:var(--ink);
+    /* Reduced body font size slightly for overall fit */
+    font: 12.0px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+
+  #pages{ width: var(--page-w); margin: 10mm auto; }
+  .page{ width: var(--page-w); height: var(--page-h); background:var(--paper); position:relative; overflow:hidden; box-shadow: 0 1mm 6mm rgba(0,0,0,.10); margin-bottom: 8mm; counter-increment: page; }
+
+  /* ===================== HEADER ===================== */
+  header.header{ position:relative; }
+
+/* === HERO GRID: profile | photo | contacts (FINAL GRID SIZING) === */
+  .hero{
+    display:grid;
+    /* FURTHER REDUCED left card column and combined photo/contact area WIDER */
+    grid-template-columns: 0.9fr auto 2.1fr; /* left card (NARROWEST) | photo | right contacts (WIDEST) */
+    column-gap: 6mm;
+    align-items:flex-start;
+    padding: 12mm 12mm 8mm;
+  }
+
+  /* Left hero card (SHRUNK) */
+  .hero-left{
+    background: var(--brand);
+    color:#edf3f8;
+    border-radius: 18px;
+    padding: 16mm 14mm 10mm;
+    grid-column: 1 / 2;
+    min-height: 80mm;
+  }
+
+  /* Middle + Right area (photo | contacts) */
+  .hero-right{
+    display:grid;
+    grid-template-columns: auto 1fr;
+    align-items:flex-start;
+    column-gap: 4mm;
+    grid-column: 2 / 4;
+  }
+
+  /* Photo: overlapping into the left card (SMALLEST SIZE & ALIGNMENT) */
+  .hero-photo{
+    position:relative;
+    /* Pushed far left (X) for max overlap, and adjusted vertical (Y) to center it */
+    transform: translateX(-42mm) translateY(5mm);
+    z-index:2;
+  }
+  .photo-card{
+    position:relative;
+    background:#fff;
+    border-radius: 18px;
+    padding: 4px;
+    border: 4mm solid #22313d; /* Increased border size for stronger bevel effect */
+    box-shadow: 0 3px 12px rgba(0,0,0,.15);
+  }
+  .photo{
+    display:block;
+    width: 44mm;              /* FINAL photo size */
+    aspect-ratio: 4 / 5;
+    border-radius: 14px;
+    object-fit: cover;
+    background:#fff;
+    border: 1px solid var(--photo-bdr);
+    box-shadow: inset 0 1px 0 var(--photo-hi);
+  }
+  .photo-card::after{
+    content:none;
+  }
+
+  /* Contacts: pulled into view */
+  .hero-contacts{
+    list-style:none; padding:0; margin:0;
+    display:flex; flex-direction:column;
+    gap: 4mm; /* Reduced gap for tighter list */
+    width: 90mm;
+    margin-top: 0mm;
+  }
+  .contact{
+    display:grid; grid-template-columns: 1fr auto;
+    align-items:center; gap: 4mm;
+    font-size: 10pt;
+    color:#3a4a55;
+  }
+  .contact-text{ text-align:left; overflow-wrap:anywhere; }
+  .contact-ico{
+    width: 8mm; height: 8mm; border-radius: 2mm;
+    background:#e9eef3; display:grid; place-items:center;
+    box-shadow: inset 0 0 0 1px #d1dae4;
+  }
+  .contact-ico svg{ width: 4mm; height: 4mm; fill:#3a4a55; }
+
+  /* Typography scale (FINAL SHRUNK SIZES) */
+  .hero-name{ font-size: 20pt; letter-spacing:.2px; margin:0; font-weight:900; line-height: 1.1; } /* Final name font size */
+  .hero-role{ font-size: 11pt; color:var(--accent); margin: 3mm 0 6mm; font-weight:700; } /* Final role font size */
+  .hero-summary{ font-size: 9.5pt; color:#e7eef6; line-height: 1.6; } /* Final profile summary font size */
+
+
+  /* Mini band for subsequent pages */
+  .mini{ display:flex; align-items:flex-end; justify-content:space-between; gap:14mm; background: var(--brand); color:#edf3f8; padding: 8mm 12mm; }
+  .mini .name{ margin:0; font-weight:800; font-size: 20pt; letter-spacing:.2px; }
+  .mini .role{ margin:.5mm 0 0; font-size: 10.5pt; opacity:.95; color:#d7e5ee; }
+  .pg{ font-size:10pt; opacity:.9; align-self:flex-start; }
+
+  /* Show hero only on first page; mini on others */
+  #pages .page:first-child .hero{ display:grid; }
+  #pages .page:first-child .mini{ display:none; }
+  #pages .page:not(:first-child) .hero{ display:none; }
+  #pages .page:not(:first-child) .mini{ display:flex; }
+
+  /* ===== Content (Keep as is) ===== */
+  .content{ padding: 12mm 14mm; }
+  .r-section{ margin-bottom: 8mm; }
+  .sec-title{ font-weight:800; text-transform:uppercase; font-size:10.5pt; color:var(--accent); letter-spacing:.6px; margin:0 0 4mm; padding-top:1mm; }
+  .r-card{ background:#ffffff; border:1px solid #e7eef5; border-radius:8px; padding:8px 10px; }
+
+  .bullets{ margin: 2mm 0 0; padding-left: 18px; }
+  .bullets li{ margin:1.6mm 0; }
+  .hr{ height:1px; background:var(--rule); margin: 4mm 0; }
+
+  /* Work */
+  .work-item{ margin-bottom: 6mm; }
+  .job-title{ font-weight:700; }
+  .work-meta{ color:var(--muted); }
+  .period{ color:#4b5a6a; font-weight:600; }
+
+  /* ===== Skills (two-column grid, perfectly aligned dots) ===== */
+  .skills-grid{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 28px; row-gap: 6px; }
+  .skill-item{ display:grid; grid-template-columns: 1fr var(--meter-w); align-items:center; column-gap:6px; break-inside:avoid; page-break-inside:avoid; }
+  .skill-name{ min-width:0; font-weight:600; color:#2b3a45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dots{ width: var(--meter-w); display:inline-flex; justify-content:flex-start; align-items:center; gap: var(--dot-gap); }
+  .dot{ width: var(--dot); height: var(--dot); border-radius:50%; background:#ccd6df; display:inline-block; }
+  .dot.on{ background:#2b5560; }
+  @media (max-width: 760px){ .skills-grid{ grid-template-columns: 1fr; } }
+
+  /* ===== Referees (two-column grid) ===== */
+  .refs-grid{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px 14px; }
+  .ref-item{ break-inside: avoid; }
+  @media (max-width: 760px){ .refs-grid{ grid-template-columns: 1fr; } }
+
+  .small{ font-size:10.5px; }
+  .muted{ color:var(--muted); }
+
+  @media print{ html,body{ background:#fff; } #pages{ margin:0 auto; } .page{ box-shadow:none; margin:0; } }
+</style>
+</head>
+<body>
+
+{% macro icon(name) -%}
+  <span class="ico" aria-hidden="true">
+    {% include 'resumes/SVG/' ~ name ~ '.svg' ignore missing %}
+  </span>
+{%- endmacro %}
+
+<div id="pages">
+  <section class="page">
+    <header class="header">
+      <div class="hero">
+        <div class="hero-left">
+          <h1 class="hero-name">{{ d.contact.full_name or '' }}</h1>
+          {% if d.contact.current_title %}<div class="hero-role">{{ d.contact.current_title }}</div>{% endif %}
+          {% if d.profile %}<div class="hero-summary">{{ d.profile }}</div>{% endif %}
+        </div>
+        <div class="hero-right">
+          <div class="hero-photo">
+            {% if d.contact.photo %}
+              <div class="photo-card"><img class="photo" src="{{ d.contact.photo }}" alt="Photo"></div>
+            {% endif %}
+          </div>
+          <ul class="hero-contacts">
+            {% set C = d.contact or {} %}
+            {% if C.email %}
+              <li class="contact">
+                <div class="contact-text">{{ C.email }}</div>
+                <div class="contact-ico">{{ icon('mail') }}</div>
+              </li>
+            {% endif %}
+            {% if C.phone %}
+              <li class="contact">
+                <div class="contact-text">{{ C.phone }}</div>
+                <div class="contact-ico">{{ icon('phone') }}</div>
+              </li>
+            {% endif %}
+            {% if C.address %}
+              <li class="contact">
+                <div class="contact-text">{{ C.address }}</div>
+                <div class="contact-ico">{{ icon('map-pin') }}</div>
+              </li>
+            {% endif %}
+            {% if C.linkedin %}
+              <li class="contact">
+                <div class="contact-text">{{ C.linkedin }}</div>
+                <div class="contact-ico">{{ icon('linkedin') }}</div>
+              </li>
+            {% endif %}
+            {% if C.twitter %}
+              <li class="contact">
+                <div class="contact-text">{{ C.twitter }}</div>
+                <div class="contact-ico">{{ icon('twitter') }}</div>
+              </li>
+            {% endif %}
+            {% if C.github %}
+              <li class="contact">
+                <div class="contact-text">{{ C.github }}</div>
+                <div class="contact-ico">{{ icon('github') }}</div>
+              </li>
+            {% endif %}
+            {% if C.portfolio %}
+              <li class="contact">
+                <div class="contact-text">{{ C.portfolio }}</div>
+                <div class="contact-ico">{{ icon('globe') }}</div>
+              </li>
+            {% endif %}
+            {% if C.quora %}
+              <li class="contact">
+                <div class="contact-text">{{ C.quora }}</div>
+                <div class="contact-ico">{{ icon('quora') }}</div>
+              </li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="mini">
+        <div class="titlebox">
+          <h2 class="name">{{ d.contact.full_name or '' }}</h2>
+          {% if d.contact.current_title %}<div class="role">{{ d.contact.current_title }}</div>{% endif %}
+        </div>
+        <div class="pg">Page <span class="pgno"></span></div>
+      </div>
+    </header>
+    <main class="content"></main>
+  </section>
+</div>
+
+<!-- ===== Sources (single column) ===== -->
+<div id="right-source" style="display:none">
+  {% set C = d.contact or {} %}
+
+  {% if C.email or C.phone or C.address or C.linkedin or C.portfolio or C.github %}
+  <section class="r-section" data-title="Contact" data-split=".r-card">
+    <div class="r-card small">
+      {{ [C.email, C.phone, C.address] | select | join(' • ') }}
+      {% set links = [] %}
+      {% if C.linkedin %}{% set _ = links.append('LinkedIn') %}{% endif %}
+      {% if C.portfolio %}{% set _ = links.append('Portfolio') %}{% endif %}
+      {% if C.github %}{% set _ = links.append('GitHub') %}{% endif %}
+      {% if links %}<div class="muted" style="margin-top:2mm">{{ links|join(' • ') }}</div>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if d.profile %}
+  <section class="r-section" data-title="Profile" data-split=".r-card">
+    <div class="r-card">{{ d.profile }}</div>
+  </section>
+  {% endif %}
+
+  {% if d.work and d.work|length>0 %}
+  <section class="r-section" data-title="Work Experience" data-split=".work-item">
+    {% for w in d.work|reverse %}
+      <article class="work-item r-card">
+        {% if w.company or w.title %}<div class="job-title">{{ w.company or '' }}{% if w.title %} — {{ w.title }}{% endif %}</div>{% endif %}
+        {% if w.period or w.location %}<div class="small period">{{ [w.period, w.location]|select|join(' • ') }}</div>{% endif %}
+        {% if w.bullets and w.bullets|length>0 %}
+          <ul class="bullets">
+            {% for b in w.bullets %}
+              {% if b %}{% set txt=(b|string)|trim %}{% if txt[:2]=='- ' %}{% set txt=txt[2:] %}{% endif %}<li>{{ txt }}</li>{% endif %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {# ===== Skills ===== #}
+  {% set SS = d.skills_structured or [] %}
+  {% if (SS and SS|length>0) or (d.skills and d.skills|length>0) %}
+  <section class="r-section" data-title="Skills" data-split=".skill-item">
+    <div class="r-card">
+      <div class="skills-grid">
+        {% if SS and SS|length>0 %}
+          {% for s in SS %}
+            {% set nm = s.name if s.name is defined else (s['name'] if 'name' in s else '') %}
+            {% if nm %}
+              {% set l5 = s.level5 if s.level5 is defined else ((s.level100|int) * 4 // 100 if s.level100 is defined else 2) %}
+              {% set filled = (l5|int) + 1 %}
+              <div class="skill-item">
+                <div class="skill-name">{{ nm }}</div>
+                <div class="dots">{% for i in range(0,5) %}<span class="dot {% if i < filled %}on{% endif %}"></span>{% endfor %}</div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          {% set names = d.skills if (d.skills is iterable and (d.skills is not string)) else (d.skills.splitlines() if d.skills else []) %}
+          {% for nm in names %}
+            {% if nm %}
+              <div class="skill-item">
+                <div class="skill-name">{{ nm }}</div>
+                <div class="dots">{% for i in range(0,5) %}<span class="dot {% if i < 3 %}on{% endif %}"></span>{% endfor %}</div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if d.education and d.education|length>0 %}
+  {% macro edu_entry(e) -%}
+    <div class="sb-unit" style="margin-bottom:4mm">
+      {% set deg = e.degree_and_type or e.program or e.type %}
+      {% if deg %}<div class="job-title">{{ deg }}</div>{% endif %}
+      {% if e.university %}<div class="work-meta">{{ e.university }}</div>{% endif %}
+      {% set bits=[] %}
+      {% if e.period %}{% set _=bits.append(e.period) %}{% endif %}
+      {% if e.grade %}{% set _=bits.append(e.grade) %}{% endif %}
+      {% if e.gpa %}{% set _=bits.append('GPA: ' ~ e.gpa) %}{% endif %}
+      {% if bits %}<div class="small muted">{{ bits|join(' • ') }}</div>{% endif %}
+      {% if e.thesis %}<div class="small">Thesis: {{ e.thesis }}</div>{% endif %}
+    </div>
+  {%- endmacro %}
+
+  <section class="r-section" data-title="Education" data-split=".sb-unit">
+    <div class="r-card">
+      {% for e in d.education %}{% set t=(e.degree_and_type or e.program or e.type or '')|lower %}{% if 'phd' in t or 'doctor' in t %}{{ edu_entry(e) }}{% endif %}{% endfor %}
+      {% for e in d.education %}{% set t=(e.degree_and_type or e.program or e.type or '')|lower %}{% if 'master' in t or 'msc' in t or 'm.sc' in t %}{{ edu_entry(e) }}{% endif %}{% endfor %}
+      {% for e in d.education %}{% set t=(e.degree_and_type or e.program or e.type or '')|lower %}{% if 'bachelor' in t or 'bsc' in t or 'b.sc' in t %}{{ edu_entry(e) }}{% endif %}{% endfor %}
+      {% for e in d.education %}{% set t=(e.degree_and_type or e.program or e.type or '')|lower %}{% if 'diploma' in t %}{{ edu_entry(e) }}{% endif %}{% endfor %}
+      {% for e in d.education %}{% set t=(e.degree_and_type or e.program or e.type or '')|lower %}{% if not('phd' in t or 'doctor' in t or 'master' in t or 'msc' in t or 'm.sc' in t or 'bachelor' in t or 'bsc' in t or 'b.sc' in t or 'diploma' in t) %}{{ edu_entry(e) }}{% endif %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if d.certifications and d.certifications|length>0 %}
+  <section class="r-section" data-title="Certifications" data-split=".sb-unit">
+    <div class="r-card small">
+      {% for c in d.certifications %}
+        <div class="sb-unit" style="margin-bottom:4mm">
+          <div><strong>{{ c.name }}{% if c.issuer %} — {{ c.issuer }}{% endif %}</strong></div>
+          {% set meta=[] %}
+          {% set issued = c.issue or c.issued or c.issue_date %}
+          {% set expires = c.expiry or c.expires or c.expire_date %}
+          {% if issued %}{% set _=meta.append('Issued ' ~ issued) %}{% endif %}
+          {% if expires %}{% set _=meta.append('Expires ' ~ expires) %}{% endif %}
+          {% if c.credential_id %}{% set _=meta.append('ID: ' ~ c.credential_id) %}{% endif %}
+          {% if c.url %}{% set _=meta.append(c.url) %}{% endif %}
+          {% if meta %}<div class="muted">{{ meta|join(' • ') }}</div>{% endif %}
+          {% if c.description %}<div class="muted">{{ c.description }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% set sec = d.secondary or {} %}
+  {% if (sec.al and sec.al|length) or (sec.ol and sec.ol|length) %}
+  <section class="r-section" data-title="Secondary" data-split=".sb-unit">
+    <div class="r-card small">
+      {% if sec.al and sec.al|length %}
+        <div class="sb-unit"><strong>A/L {{ sec.al_year or '' }}</strong>
+          <ul class="bullets">{% for r in sec.al %}{% if r %}<li>{{ r.subject }} — {{ r.grade }}</li>{% endif %}{% endfor %}</ul>
+        </div>
+      {% endif %}
+      {% if sec.ol and sec.ol|length %}
+        <div class="sb-unit" style="margin-top:3mm"><strong>O/L {{ sec.ol_year or '' }}</strong>
+          <ul class="bullets">{% for r in sec.ol %}{% if r %}<li>{{ r.subject }} — {{ r.grade }}</li>{% endif %}{% endfor %}</ul>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if d.achievements and d.achievements|length>0 %}
+  <section class="r-section" data-title="Achievements" data-split=".r-card">
+    <div class="r-card">
+      <ul class="bullets">{% for a in d.achievements %}{% if a %}<li>{{ a }}</li>{% endif %}{% endfor %}</ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if d.extras and d.extras|length>0 %}
+    {% for ex in d.extras %}
+      {% if ex.name or ex.description %}
+      <section class="r-section" data-role="extras" data-title="{{ ex.name or 'Additional' }}" data-split=".flex-unit">
+        <div class="flex-unit r-card">{% if ex.description %}<div class="small">{{ ex.description|replace('
+','<br>')|safe }}</div>{% endif %}</div>
+      </section>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% if d.referees and d.referees|length>0 %}
+  <section class="r-section" data-title="Referees" data-split=".ref-item">
+    {% for r in d.referees %}
+      {% set title_part = r.title or r.role or r.position or r.designation or r.job_title %}
+      {% set org_part   = r.organization or r.org or r.company or r.affiliation or r.university %}
+      {% set phone_part  = r.phone  or r.telephone %}
+      {% set mobile_part = r.mobile or r.cell %}
+      <div class="ref-item r-card">
+        <div><strong>{{ r.name or '' }}</strong></div>
+        {% set titleline = (title_part or '') ~ (org_part and (title_part and ', ' or '') ~ org_part or '') %}
+        {% if titleline %}<div class="small">{{ titleline }}</div>{% endif %}
+        {% if r.email %}<div class="muted small">Email: {{ r.email }}</div>{% endif %}
+        {% if phone_part %}<div class="muted small">Phone: {{ phone_part }}</div>{% endif %}
+        {% if mobile_part %}<div class="muted small">Mobile: {{ mobile_part }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+
+<div id="flex-source" style="display:none"></div>
+
+<script>
+(function(){
+  let running=false; function runOnce(){ if(running) return; running=true; try{ paginate(); } finally{ running=false; } }
+
+  function paginate(){
+    const wrap=document.getElementById('pages'); const shell=wrap?.querySelector('.page'); if(!wrap||!shell) return;
+
+    const RQ=[];
+    document.querySelectorAll('#right-source .r-section').forEach((sec,i)=>{
+      const title=sec.dataset.title||''; if(title==='Contact'||title==='Profile') return; const split=sec.dataset.split||'.r-card, .work-item, .skill-item, .ref-item, .flex-unit, .item';
+      const items=Array.from(sec.querySelectorAll(split)); if(!items.length) return;
+      const role=sec.dataset.role||'';
+      RQ.push({title, role, group:'R'+i, items, idx:0});
+    });
+
+    const ORDER={'Contact':10,'Profile':20,'Work Experience':30,'Skills':40,'Education':50,'Certifications':60,'Secondary':70,'Achievements':80,'Referees':999};
+    const priority = (g)=> (g.role==='extras' ? 850 : (ORDER[g.title] ?? 90));
+    RQ.sort((a,b)=> priority(a)-priority(b));
+
+    const pages = () => Array.from(wrap.querySelectorAll('.page'));
+    function newPage(){
+      const p=shell.cloneNode(true);
+      p.querySelector('.content').innerHTML='';
+      // Hero is hidden on clones by CSS; also drop photo element if present
+      if (pages().length >= 1){ const img=p.querySelector('.photo'); if(img) img.remove(); }
+      wrap.appendChild(p); numberPages(); return p;
+    }
+    function numberPages(){ pages().forEach((p,i)=>{ const s=p.querySelector('.pgno'); if(s) s.textContent=String(i+1); }); }
+    const getCol = (p)=> p.querySelector('.content');
+    const pageBottom = p => p.getBoundingClientRect().bottom;
+
+    function ensureHeader(p, title, groupKey, seenEver){ if(!title) return true; const key=groupKey+':'+pages().length; p.__seen=p.__seen||new Set(); if(p.__seen.has(key)) return true; const h=document.createElement('h3'); h.className='sec-title'; h.textContent=title+(seenEver.has(groupKey)?' (cont.)':''); const col=getCol(p); col.appendChild(h); const ok=h.getBoundingClientRect().bottom <= pageBottom(p)-2; if(!ok){ col.removeChild(h); return false; } p.__seen.add(key); seenEver.add(groupKey); return true; }
+
+    const isSkillsNode = (title,node)=> title==='Skills' || (node && node.classList && node.classList.contains('skill-item'));
+    function skillsContainer(p, groupKey){ const col=getCol(p); let card=col.querySelector(`.r-card.skills-card[data-group="${groupKey}"]`); if(!card){ card=document.createElement('div'); card.className='r-card skills-card'; card.dataset.group=groupKey; const grid=document.createElement('div'); grid.className='skills-grid'; card.appendChild(grid); col.appendChild(card); } return card.querySelector('.skills-grid'); }
+
+    const isRefsNode = (title,node)=> title==='Referees' || (node && node.classList && node.classList.contains('ref-item'));
+    function refsContainer(p, groupKey){ const col=getCol(p); let card=col.querySelector(`.r-card.refs-card[data-group="${groupKey}"]`); if(!card){ card=document.createElement('div'); card.className='r-card refs-card'; card.dataset.group=groupKey; const grid=document.createElement('div'); grid.className='refs-grid'; card.appendChild(grid); col.appendChild(card); } return card.querySelector('.refs-grid'); }
+
+    function canFitNext(p, title, groupKey, node){ const col=getCol(p); let hdr=null; const key=groupKey+':'+pages().length; const needHdr=!(p.__seen&&p.__seen.has(key)); if(needHdr){ hdr=document.createElement('h3'); hdr.className='sec-title'; hdr.textContent=title; col.appendChild(hdr); if(hdr.getBoundingClientRect().bottom > pageBottom(p)-2){ col.removeChild(hdr); return false; } }
+      let container = null; let wasNew=false; if(isSkillsNode(title,node)){ container = skillsContainer(p, groupKey); wasNew = container && container.childElementCount===0; container.appendChild(node); } else if (isRefsNode(title,node)){ container = refsContainer(p, groupKey); wasNew = container && container.childElementCount===0; container.appendChild(node); } else { col.appendChild(node); }
+      const ok=node.getBoundingClientRect().bottom <= pageBottom(p)-2; if(container){ container.removeChild(node); if(wasNew){ const card=container.parentElement; if(card) card.remove(); } } else { col.removeChild(node); } if(hdr) col.removeChild(hdr); return ok; }
+
+    function placeItem(p, title, groupKey, node, seenEver){ if(!ensureHeader(p,title,groupKey,seenEver)) return false; if(isSkillsNode(title,node)){ const grid = skillsContainer(p, groupKey); grid.appendChild(node); } else if (isRefsNode(title,node)){ const grid = refsContainer(p, groupKey); grid.appendChild(node); } else { const col=getCol(p); col.appendChild(node); } const ok=node.getBoundingClientRect().bottom <= pageBottom(p)-2; return ok; }
+
+    function isRefsGroup(c){ return !!c && c.title==='Referees'; }
+
+    function nextFrom(Q){ if(!Q.length) return null; const g=Q[0]; if(g.idx>=g.items.length){ Q.shift(); return nextFrom(Q);} const node=g.items[g.idx++].cloneNode(true); return {title:g.title, key:g.group, node, g}; }
+
+    function countSkillsOnPage(p){ return getCol(p).querySelectorAll('.skills-card .skill-item').length; }
+    function mergeShortOpeningSkills(threshold=4){ const ps=pages(); if(!ps||ps.length<2) return; const p1=ps[0]; const firstCount=countSkillsOnPage(p1); if(firstCount===0||firstCount>threshold) return; let target=null; for(let i=1;i<ps.length;i++){ if(countSkillsOnPage(ps[i])>0){ target=ps[i]; break; } } if(!target) return; const r1=getCol(p1); const rt=getCol(target); const grid1=r1.querySelector('.skills-card .skills-grid'); const gridT=rt.querySelector('.skills-card .skills-grid')||skillsContainer(target,'R-skills'); const toMove=Array.from(grid1 ? grid1.querySelectorAll('.skill-item') : r1.querySelectorAll('.skill-item')); if(!toMove.length) return; for(const node of toMove){ gridT.appendChild(node); } const h1=Array.from(r1.querySelectorAll('h3.sec-title')).find(h => (h.textContent||'').trim().toLowerCase().startsWith('skills')); const anyLeft=(grid1 && grid1.querySelector('.skill-item')); if(h1 && !anyLeft) h1.remove(); }
+
+    // Always finish higher-priority groups before starting lower ones (Referees last)
+    wrap.innerHTML=''; const seenEver=new Set(); let ops=0, MAX_OPS=12000;
+    while(ops<MAX_OPS && RQ.length){ const page=newPage();
+      const s1=nextFrom(RQ); if(s1) placeItem(page, s1.title, s1.key, s1.node, seenEver);
+      while(ops<MAX_OPS){ const cand=nextFrom(RQ); if(!cand) break; if (cand.title==='Referees' && RQ.some(g => (priority(g) < priority(cand.g)) && g.idx < g.items.length)) { cand.g.idx--; break; }
+        if(canFitNext(page, cand.title, cand.key, cand.node)){ placeItem(page, cand.title, cand.key, cand.node, seenEver); ops++; continue; } else { cand.g.idx--; break; }
+      }
+      if(ops>=MAX_OPS){ console.warn('[Balanced] safety cap'); break; }
+    }
+    numberPages();
+    mergeShortOpeningSkills(4);
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', runOnce, {once:true}); else runOnce();
+})();
+</script>
+</body>
+</html>

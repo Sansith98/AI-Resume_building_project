@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{{ d.contact.full_name or '' }} – Resume</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{ --page-w:210mm; --page-h:297mm; --bg:#0b0f14; --ink:#e5e9f0; --muted:#bac7d5; --rule:#3a4653; --accent:#7d8ea1; }
+  @page{ size:A4; margin:0; }
+  html,body{ background:#0f1318; margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #pages{ width: var(--page-w); margin: 8mm auto; counter-reset: page; }
+  .page{ width: var(--page-w); height: var(--page-h); background:var(--bg); color:var(--ink); position:relative; overflow:hidden; box-shadow:0 1mm 6mm rgba(0,0,0,.35); counter-increment: page; }
+  .grid{ position:absolute; inset:0; display:grid; grid-template-rows: auto 1fr; }
+
+  /* Header persisted on every page (first vs continued) */
+  .header{ color:#d3dde9; position:relative; }
+  .header--first{ padding: 14mm 16mm 8mm; }
+  .header--continued{ padding: 6mm 16mm; border-bottom:1px solid var(--rule); }
+  .header-row{ display:flex; align-items:baseline; justify-content:space-between; gap:10mm; }
+  .header-name{ font-weight:800; letter-spacing:1px; }
+  .header-page{ font-size:10pt; color:#bac7d5; opacity:.9; }
+
+  .name{ font-size: 28pt; font-weight:800; letter-spacing:2px; margin:0 0 1mm; }
+  .title{ font-size: 11.5pt; letter-spacing:2px; opacity:.9; }
+  .avatar{ position:absolute; left:16mm; top: 10mm; width: 28mm; height:28mm; border-radius:50%; object-fit:cover; display: {{ 'block' if d.contact.photo else 'none' }}; }
+
+  .contact{ position:absolute; top: 16mm; right:16mm; text-align:right; }
+  .c-item{ display:flex; gap:8px; align-items:center; justify-content:flex-end; color:#d5e0ec; font-size:10.5pt; margin:2px 0; }
+  .c-item svg{ width:12px; height:12px; color:#9fb3c8; }
+  .rule{ height:2px; background:var(--rule); margin: 3mm 0 0; }
+
+  .right{ padding: 10mm 16mm 16mm; overflow:visible; }
+  h3{ font-size:12pt; letter-spacing:1px; color:#d7e3f1; text-transform:uppercase; margin: 0 0 3mm; }
+  .section{ margin: 6mm 0; break-inside: avoid; }
+  .bullets{ margin: 2mm 0 0; padding-left: 18px; }
+  .item{ margin: 3mm 0 4mm; }
+  .meta{ color:var(--accent); font-size:10.5pt; }
+
+  @media print{ html,body{ background:#000; } #pages{ margin:0 auto; } .page{ box-shadow:none; } }
+</style>
+</head>
+<body>
+<div id="pages">
+  <!-- PAGE 1 -->
+  <section class="page">
+    <div class="grid">
+      <header class="header header--first">
+        {% if d.contact.photo %}<img class="avatar" src="{{ d.contact.photo }}" alt=""/>{% endif %}
+        <h1 class="name">{{ d.contact.full_name or '' }}</h1>
+        {% if d.contact.current_title %}<div class="title">{{ d.contact.current_title }}</div>{% endif %}
+        <div class="contact">
+          {% if d.contact.email %}
+          <div class="c-item">
+            <span>{{ d.contact.email }}</span>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5L4 8V6l8 5 8-5Z"/></svg>
+          </div>
+          {% endif %}
+          {% if d.contact.phone %}
+          <div class="c-item">
+            <span>{{ d.contact.phone }}</span>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2c.3-.3.8-.4 1.1-.2 1.2.4 2.5.6 3.8.6.6 0 1 .4 1 .9v3.6c0 .6-.4 1-1 1C10.9 21.1 2.9 13.1 2.9 3.7c0-.6.4-1 1-1H7.5c.5 0 .9.4.9 1 0 1.3.2 2.6.6 3.8.1.4 0 .8-.2 1.1l-2.2 2.2Z"/></svg>
+          </div>
+          {% endif %}
+          {% if d.contact.linkedin %}
+          <div class="c-item">
+            <span>LinkedIn</span>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.94 6.5A2.44 2.44 0 1 1 4.5 4.06 2.44 2.44 0 0 1 6.94 6.5ZM4.75 8.75h4.38V20H4.75ZM13.12 8.75h4.2v1.54h.06a4.61 4.61 0 0 1 4.15-2.28c4.44 0 5.26 2.93 5.26 6.74V20h-4.38v-5.24c0-1.25 0-2.85-1.74-2.85s-2 1.36-2 2.76V20h-4.38Z"/></svg>
+          </div>
+          {% endif %}
+          {% if d.contact.github %}
+          <div class="c-item">
+            <span>GitHub</span>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12 11.5 11.5 0 0 0 8.3 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.5-1.5-1.9-1.5-1.9-1.2-.8.1-.8.1-.8 1.3.1 2 1.3 2 1.3 1.1 2 2.9 1.4 3.6 1.1.1-.8.4-1.4.7-1.7-2.7-.3-5.6-1.3-5.6-6 0-1.3.5-2.4 1.2-3.3 0-.3-.5-1.5.1-3.1 0 0 1-.3 3.4 1.2a11.4 11.4 0 0 1 6.2 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.1.8.9 1.2 2 1.2 3.3 0 4.7-2.9 5.7-5.6 6 .4.4.8 1.1.8 2.3v3.5c0 .3.2.7.9.6A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </div>
+          {% endif %}
+          {% if d.contact.portfolio %}
+          <div class="c-item">
+            <span>Portfolio</span>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 14a5 5 0 0 1 0-7l2-2a5 5 0 1 1 7 7l-1 1"/><path d="M14 10a5 5 0 0 1 0 7l-2 2a5 5 0 1 1-7-7l1-1"/></svg>
+          </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="right">
+        {% if d.profile %}
+        <section class="section"><h3>Profile</h3><div>{{ d.profile }}</div></section>
+        {% endif %}
+
+        {% if d.work and d.work|length>0 %}
+        <section class="section">
+          <h3>Professional Experience</h3>
+          {% for w in d.work %}
+          <div class="item">
+            <div><strong>{{ w.title or '' }}</strong> — {{ w.company or '' }}</div>
+            {% if w.period %}<div class="meta">{{ w.period }}</div>{% endif %}
+            {% if w.bullets and w.bullets|length>0 %}<ul class="bullets">{% for b in w.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if d.education and d.education|length>0 %}
+        <section class="section">
+          <h3>Education</h3>
+          {% for e in d.education %}
+          <div class="item">
+            <div><strong>{{ e.program or '' }}</strong></div>
+            <div class="meta">{{ e.university or '' }}{{ ' • ' ~ e.period if e.period else '' }}</div>
+          </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if d.skills and d.skills|length>0 %}
+        <section class="section">
+          <h3>Key Skills</h3>
+          <ul class="bullets">{% for s in d.skills %}<li>{{ s }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+
+        <!-- Sent to page 2 by default -->
+        {% if d.achievements and d.achievements|length>0 %}
+        <section class="section" data-page="2">
+          <h3>Certifications</h3>
+          <ul class="bullets">{% for a in d.achievements %}<li>{{ a }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+
+        {% if d.extras and d.extras|length>0 %}
+        <section class="section" data-page="2">
+          <h3>Additional</h3>
+          {% for ex in d.extras %}
+            {% if ex.name %}<strong>{{ ex.name }}</strong><br>{% endif %}
+            {% if ex.description %}{{ ex.description|replace('\n','<br/>')|safe }}{% endif %}
+            <div style="height:3mm"></div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        {% set sec = d.secondary or {} %}
+        {% if (sec.al and sec.al|length>0) or (sec.ol and sec.ol|length>0) %}
+        <section class="section" data-page="2">
+          <h3>Secondary</h3>
+          {% if sec.al and sec.al|length>0 %}
+          <strong>A/L {{ '— ' ~ sec.al_year if sec.al_year else '' }}</strong>
+          <ul class="bullets">{% for r in sec.al %}<li>{{ r.subject }}: {{ r.grade }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% if sec.ol and sec.ol|length>0 %}
+          <strong>O/L {{ '— ' ~ sec.ol_year if sec.ol_year else '' }}</strong>
+          <ul class="bullets">{% for r in sec.ol %}<li>{{ r.subject }}: {{ r.grade }}</li>{% endfor %}</ul>
+          {% endif %}
+        </section>
+        {% endif %}
+
+        {% if d.referees and d.referees|length>0 %}
+        <section class="section" data-page="2">
+          <h3>Referees</h3>
+          <ul class="bullets">
+            {% for r in d.referees %}
+            <li><strong>{{ r.name }}</strong>{{ ' — ' ~ r.position if r.position else '' }}{{ ' | Email: ' ~ r.email if r.email else '' }}{{ ' | Mobile: ' ~ r.mobile if r.mobile else '' }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </section>
+</div>
+
+<!-- Persist header bar on all pages + auto-flow; page numbers included -->
+<script>
+(function(){
+  const wrap = document.getElementById('pages');
+  const first = wrap.querySelector('.page');
+  if (!first) return;
+
+  function newPage(){
+    const p = document.createElement('section');
+    p.className = 'page';
+    p.innerHTML = `
+      <div class="grid">
+        <header class="header header--continued">
+          <div class="header-row">
+            <div class="header-name">{{ d.contact.full_name or '' }}</div>
+            <div class="header-page">Page <span class="page-num"></span></div>
+          </div>
+        </header>
+        <main class="right"></main>
+      </div>`;
+    wrap.appendChild(p);
+    return p;
+  }
+
+  function overflow(page){ return page.scrollHeight - page.clientHeight > 1; }
+
+  const rightFirst = first.querySelector('.right');
+  const blocks = Array.from(rightFirst.children);
+  rightFirst.innerHTML = '';
+
+  // Buckets for explicit paging
+  const buckets = {};
+  for(const b of blocks){
+    const n = parseInt(b.getAttribute('data-page'),10);
+    if (Number.isInteger(n) && n >= 2) (buckets[n] = buckets[n] || []).push(b);
+  }
+
+  const pages = ()=>wrap.querySelectorAll('.page');
+  const ensure = (n)=>{ while(pages().length < n) newPage(); };
+
+  // Place explicit blocks
+  Object.keys(buckets).sort((a,b)=>a-b).forEach(k=>{
+    let idx = +k - 1;
+    ensure(idx+1);
+    let p = pages()[idx]; let col = p.querySelector('.right');
+    for (const node of buckets[k]){
+      col.appendChild(node);
+      if (overflow(p)){
+        col.removeChild(node);
+        idx += 1; ensure(idx+1);
+        p = pages()[idx]; col = p.querySelector('.right');
+        col.appendChild(node);
+      }
+    }
+  });
+
+  // Flow remaining
+  let p = first, col = rightFirst;
+  for(const b of blocks){
+    if (buckets[parseInt(b.getAttribute('data-page'),10)]) continue;
+    col.appendChild(b);
+    if (overflow(p)){
+      col.removeChild(b);
+      p = newPage();
+      col = p.querySelector('.right');
+      col.appendChild(b);
+    }
+  }
+
+  // Page numbers
+  Array.from(pages()).forEach((pg,i)=>{
+    const s = pg.querySelector('.header-page .page-num');
+    if (s) s.textContent = String(i+1);
+  });
+})();
+</script>
+</body>
+</html>

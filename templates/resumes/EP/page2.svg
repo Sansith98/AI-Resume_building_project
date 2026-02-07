@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="794" height="1123" viewBox="0 0 794 1123">
+
+  <defs>
+    <linearGradient id="leftGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.06"/>
+    </linearGradient>
+    <style>
+      .ink{ fill:#0f172a; }
+      .muted{ fill:#6b7280; }
+      .brand{ fill:#0ea5e9; }
+      .h6{ font-weight:800; letter-spacing:.25px; text-transform:uppercase; font-size:12px; }
+      .rtitle{ font-weight:800; letter-spacing:.35px; text-transform:uppercase; font-size:10px; }
+    </style>
+  </defs>
+
+  <!-- Page background -->
+  <rect x="0" y="0" width="794" height="1123" fill="#ffffff"/>
+
+  <!-- ===================== LEFT COLUMN (Referees + Extras) ===================== -->
+  <g id="left-col" transform="translate(20,20)">
+
+    <!-- REFEREES -->
+    <g id="referees" transform="translate(10,0)">
+      <rect x="-20" y="0" width="260" height="100" rx="12" ry="12"
+            fill="#ffffff" stroke="#e5e7eb"
+            data-pad-bottom="5" data-gap-after="5" />
+      <text x="-8" y="20" class="h6 brand">Referees</text>
+
+      <g data-repeat="referees|references|referees_list"
+         data-y-start="44" data-y-gap="60">
+        <g>
+          <text x="-8" y="0" font-size="12" class="ink">
+            <tspan data-key="name|full_name|title">Name</tspan>
+          </text>
+          <text x="-8" y="16" font-size="10.5" class="muted">
+            <tspan data-key="position|role|job_title|title">Position</tspan>
+          </text>
+          <text x="-8" y="30" font-size="10.5" class="muted">
+            <tspan data-key="organization|company|employer|affiliation">Organization</tspan>
+          </text>
+          <text x="-8" y="44" font-size="10.5" class="muted">
+            <tspan data-key="email|mail">email@example.com</tspan>
+          </text>
+          <text x="-8" y="58" font-size="10.5" class="muted">
+            <tspan data-key="mobile|phone|tel">+94...</tspan>
+          </text>
+        </g>
+      </g>
+    </g>
+
+    <!-- EXTRAS -->
+    <g id="extras-list" transform="translate(10,200)">
+      <g data-repeat="extras|additional|additional_sections"
+         data-y-start="0" data-y-gap="100">
+        <g>
+          <rect x="-20" y="0" width="260" height="140"
+                rx="12" ry="12"
+                fill="#ffffff" stroke="#e5e7eb"
+                data-pad-bottom="16" data-gap-after="12"/>
+          <text x="-8" y="20" class="h6 brand">
+            <tspan data-key="name|title|label">Additional</tspan>
+          </text>
+
+          <g data-repeat="bullets|items|description|highlights|details"
+             data-y-start="44" data-y-gap="14" data-line-h="12">
+            <text x="-8" y="0" font-size="11" class="ink">
+              <tspan>• </tspan>
+              <tspan data-key=".">Detail text</tspan>
+            </text>
+          </g>
+        </g>
+      </g>
+    </g>
+
+  </g> <!-- /left-col -->
+
+  <!-- ===================== RIGHT COLUMN (Certifications + Secondary) ===================== -->
+  <g id="right-col" transform="translate(314,20)">
+
+    <!-- CERTIFICATIONS -->
+    <g id="certs-card" transform="translate(0,0)">
+      <rect x="0" y="0" width="450" height="260" rx="12" ry="12"
+            fill="#ffffff" stroke="#e5e7eb"
+            data-pad-bottom="5" data-gap-after="10"/>
+      <text x="12" y="20" class="h6 brand">Certifications</text>
+
+      <g data-repeat="certifications|certs"
+         data-y-start="44" data-y-gap="54">
+        <g>
+          <text x="12" y="0" font-size="11.5" class="ink">
+            <tspan font-weight="bold" data-key="name|title|.">Certification Title</tspan>
+            <tspan xml:space="preserve"> — </tspan>
+            <tspan data-key="issuer|organization|org">Issuer</tspan>
+          </text>
+
+          <text x="12" y="14" font-size="10.5" class="muted">
+            <tspan data-key="issue|issued|issued_on|date|period">Issued:</tspan>
+            <tspan xml:space="preserve">  •  </tspan>
+            <tspan data-key="expiry|expires|valid_till">Valid:</tspan>
+          </text>
+
+          <text x="12" y="28" font-size="10.5" class="muted">
+            <tspan data-key="credential_id|id|credential">ID</tspan>
+            <tspan xml:space="preserve">  •  </tspan>
+            <tspan data-key="url|link|href">https://verify</tspan>
+          </text>
+
+          <g data-repeat="description|bullets|highlights|details"
+             data-y-start="42" data-y-gap="14" data-line-h="12">
+            <text x="18" y="0" font-size="11" class="ink">
+              <tspan>• </tspan><tspan data-key=".">Detail</tspan>
+            </text>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- SECONDARY EDUCATION -->
+    <g id="secondary" transform="translate(0,300)">
+      <rect x="0" y="0" width="450" height="260" rx="12" ry="12"
+            fill="#ffffff" stroke="#e5e7eb"
+            data-pad-bottom="4" data-gap-after="0"/>
+      <text x="12" y="20" class="h6 brand">Secondary Education</text>
+
+      <text x="12" y="48" font-size="11.5" class="ink">A/L</text>
+      <g data-repeat="secondary.al" data-y-start="66" data-y-gap="16">
+        <text x="20" y="0" font-size="11" class="ink">
+          <tspan data-key="subject">Subject</tspan>
+          <tspan xml:space="preserve"> — </tspan>
+          <tspan class="muted" data-key="grade">Grade</tspan>
+        </text>
+      </g>
+
+      <text x="12" y="133" font-size="11.5" class="ink">O/L</text>
+      <g data-repeat="secondary.ol" data-y-start="151" data-y-gap="16">
+        <text x="20" y="0" font-size="11" class="ink">
+          <tspan data-key="subject">Subject</tspan>
+          <tspan xml:space="preserve"> — </tspan>
+          <tspan class="muted" data-key="grade">Grade</tspan>
+        </text>
+      </g>
+    </g>
+
+  </g> <!-- /right-col -->
+
+</svg>

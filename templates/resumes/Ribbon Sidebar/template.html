@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{{ d.contact.full_name or 'Resume' }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+  :root{
+    --page-w: 210mm; --page-h: 297mm;
+    --left-w: 78mm;
+
+    --ink:#101418;              /* main text */
+    --muted:#657181;            /* muted text */
+    --soft:#f3f5f7;             /* page bg */
+    --paper:#ffffff;            /* page */
+    --left-bg:#eef1f3;          /* sidebar background */
+    --ribbon:#1e2b32;           /* black-ish ribbon */
+    --brand:#0f6e73;            /* accent green-teal */
+    --rule:#e3e8ee;             /* dividers */
+  }
+
+  /* ---- Page container ---- */
+  @page { size: A4; margin: 0; }
+  html,body{ background: var(--soft); margin:0; color:var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #pages{ width: var(--page-w); margin: 8mm auto; counter-reset: page; }
+  .page{
+    width: var(--page-w); height: var(--page-h);
+    background: var(--paper);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2mm 8mm rgba(0,0,0,.10);
+    counter-increment: page;
+    margin-bottom: 8mm;
+  }
+  .grid{
+    position: absolute; inset:0;
+    display:grid;
+    grid-template-columns: var(--left-w) 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  /* ---- Header (all pages) ---- */
+  .header{ grid-column: 1 / -1; padding: 10mm 12mm 8mm; }
+  .header--first{ padding: 14mm 14mm 10mm; }
+  .name{ font-size: 34pt; line-height:1; letter-spacing: .5px; margin:0 0 4mm 0; font-weight: 900; }
+  .title{ font-size: 12.5pt; color: var(--muted); letter-spacing:.5px; }
+  .pagebar{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:8mm;
+  }
+  .pagebar .mini{
+    margin-top:4mm;
+    color: var(--muted);
+    font-weight: 600; letter-spacing:.3px;
+  }
+
+  /* ---- Left sidebar (every page) ---- */
+  .left{ background: var(--left-bg); padding: 10mm 7mm 12mm; }
+  .photo{
+    width: 42mm; height: 42mm; border-radius: 50%; object-fit: cover;
+    box-shadow: 0 0 0 4px rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.12);
+    display: {{ 'block' if d.contact.photo else 'none' }};
+    margin: 2mm auto 8mm;
+  }
+
+  /* Ribbon section header (sidebar) */
+  /* Ribbon section header (sidebar) – refined fold */
+:root{
+  --ribbon: #1e2b32;           /* main strip */
+  --ribbon-fold: #152026;      /* shadowed fold color */
+  --left-bg: #eef1f3;          /* your sidebar bg (already defined above) */
+  }
+
+/* Ribbon section header (sidebar) – refined fold */
+  .sb-banner{
+    /* share these with both pseudo elements */
+    --tail-w: 12px;             /* width of the triangle point */
+    --tail-h: 9px;              /* height of the triangle point */
+
+    position: relative;
+    display: inline-block;      /* change to block for full-width ribbon */
+    background: var(--ribbon);
+    color: #fff;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    margin: 8mm 0 3mm;
+    overflow: visible;          /* let the fold stick out */
+  }
+
+  /* triangular ribbon point */
+  .sb-banner::before{
+    content: "";
+    position: absolute;
+    right: calc(-1 * var(--tail-w));
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0; height: 0;
+    border-left: var(--tail-w) solid var(--ribbon);
+    border-top:  var(--tail-h) solid transparent;
+    border-bottom: var(--tail-h) solid transparent;
+  }
+
+  /* small folded tab behind the point (wrap illusion) */
+  .sb-banner::after{
+    content: "";
+    position: absolute;
+    right: calc(-1 * var(--tail-w) - 6px);
+    top: 50%;
+    width: 8px; height: 8px;
+    transform: translateY(-50%) rotate(45deg);
+    background: var(--ribbon-fold);
+    border-radius: 1px;
+    box-shadow: 0 0 0 2px var(--left-bg);  /* creates the clean notch */
+  }
+
+
+
+  .muted{ color:var(--muted); }
+
+  /* Contact list with SVG icons */
+  .contact-list{ list-style:none; margin:0; padding:0; }
+  .contact-item{
+    display:grid; grid-template-columns: 16px 1fr; column-gap:8px;
+    align-items:center; margin: 2.4mm 0; line-height:1.35;
+  }
+  .ico{ width:14px; height:14px; display:inline-flex; }
+  .ico svg{ width:14px; height:14px; display:block; fill: currentColor; }
+  .contact-item a{ color:inherit; text-decoration:none; border-bottom:1px solid transparent; }
+  .contact-item a:hover{ border-color: currentColor; }
+
+  /* Simple lists on left */
+  .left ul.bullets{ padding-left: 17px; margin: 2mm 0 0; }
+  .left ul.bullets li{ margin: 1.6mm 0; line-height: 1.45; }
+
+  /* Education blocks */
+  .edu{ margin: 3mm 0 5mm; }
+  .edu .deg{ font-weight: 800; }
+  .edu .uni{ color:var(--muted) }
+  .edu .meta{ color: var(--muted); font-size: 10.5pt; }
+
+  /* Research & Projects (highlight) */
+  .edu-research{ list-style:none; margin:2mm 0 0; padding:0; }
+  .edu-research li{
+    margin: 1.4mm 0;
+    padding: .6mm 6px .6mm 10px;
+    border-left: 3px solid var(--brand);
+    background: #eef6f7; border-radius:4px; font-weight:600;
+  }
+
+  /* Extras (plain lines) */
+  .extras-plain{ margin-top:2mm; }
+  .extra-line{ margin: 1.4mm 0; line-height:1.45; }
+
+  /* Chips (not much used here, but handy for skills if you prefer) */
+  .chip{ display:inline-block; padding: 2px 8px; border:1px solid #dde4ea; border-radius:999px; background:#f4f7f9; margin:2px; }
+
+  .hr{ height:1px; background: var(--rule); margin: 4mm 0 5mm; }
+
+  /* ---- Right column content ---- */
+  .right{ padding: 0 16mm 16mm 16mm; }
+  .section{ margin: 2mm 0 8mm; page-break-inside: avoid; break-inside: avoid; }
+  .section h3{ text-transform: uppercase; letter-spacing: .6px; font-size: 12pt; margin:0 0 4mm; }
+  .bullets{ padding-left: 18px; margin: 2mm 0 0; }
+  .bullets li{ margin: 1.6mm 0; }
+
+  /* Work Experience — year gutter */
+  .exp-list{ display:flex; flex-direction:column; gap: 10mm; }
+  .exp-item{
+    display:grid; grid-template-columns: 22mm 4mm 1fr; column-gap: 6mm;
+  }
+  .exp-year{
+    font-weight: 800; color: var(--muted); letter-spacing:.4px; white-space:nowrap;
+  }
+  .exp-gutter{
+    position: relative;
+  }
+  .exp-gutter::before{
+    content:""; position:absolute; left: 50%; transform: translateX(-50%);
+    top: 0; bottom: 0; width: 2px; background: var(--rule);
+    border-radius: 2px;
+  }
+  .exp-dot{
+    position: relative; width:8px; height:8px; border-radius:50%;
+    background: var(--brand); box-shadow: 0 0 0 3px #e9f3f4;
+    transform: translate(-3px, 3px);
+  }
+  .exp-role{ font-weight: 800; }
+  .exp-company{ font-weight:600; }
+  .exp-meta{ color: var(--muted); }
+
+  /* References */
+  .ref-card{ margin: 3mm 0 4mm; }
+  .ref-name{ font-weight:800; }
+  .ref-meta .row{ color:var(--muted); }
+
+  /* Print */
+  @media print{
+    html,body{ background:#fff; }
+    #pages{ margin:0 auto; }
+    .page{ box-shadow:none; margin-bottom:0; }
+  }
+</style>
+</head>
+<body>
+
+{# ===== ICON MACRO (SVG files: templates/resumes/SVG/*.svg) ===== #}
+{% macro icon(name) -%}
+  <span class="ico">{% include 'resumes/SVG/' ~ name ~ '.svg' ignore missing %}</span>
+{%- endmacro %}
+
+<div id="pages">
+  <!-- PAGE 1 -->
+  <section class="page">
+    <div class="grid">
+      <header class="header header--first">
+        <div class="pagebar">
+          <div>
+            <h1 class="name">{{ d.contact.full_name or '' }}</h1>
+            {% if d.contact.current_title %}<div class="title">{{ d.contact.current_title }}</div>{% endif %}
+          </div>
+          <div class="mini">Page <span class="pgno">1</span></div>
+        </div>
+      </header>
+
+      <!-- Sidebar (auto-filled via JS) -->
+      <aside class="left">
+        {% if d.contact.photo %}
+          <img class="photo" src="{{ d.contact.photo }}" alt="Photo">
+        {% endif %}
+      </aside>
+
+      <!-- Right content (will be split across pages by JS) -->
+      <main class="right">
+
+        {% if d.profile %}
+          <section class="section">
+            <h3>Professional Summary</h3>
+            <div>{{ d.profile }}</div>
+          </section>
+          <div class="hr"></div>
+        {% endif %}
+
+        {% if d.work and d.work|length %}
+        <section class="section" data-title="Professional Experience" data-split=".exp-item">
+          <h3>Professional Experience</h3>
+          <div class="exp-list">
+            {% for w in d.work %}
+              <article class="exp-item">
+                <div class="exp-year">{{ w.period or '' }}</div>
+                <div class="exp-gutter"><span class="exp-dot"></span></div>
+                <div>
+                  <div class="exp-role">{{ w.title or '' }}</div>
+                  {% if w.company %}<div class="exp-company">{{ w.company }}</div>{% endif %}
+                  {% if w.location %}<div class="exp-meta">{{ w.location }}</div>{% endif %}
+                  {% if w.bullets and w.bullets|length %}
+                    <ul class="bullets">{% for b in w.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.sports and d.sports|length %}
+          <div class="hr"></div>
+          <section class="section" data-title="Sports & Extracurriculars" data-split=".sport-row">
+            <h3>Sports & Extracurriculars</h3>
+            <div>
+              {% for s in d.sports %}
+                <div class="sport-row">• {{ s }}</div>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+
+        {% if d.referees and d.referees|length %}
+          <div class="hr"></div>
+          <section class="section" data-title="References" data-split=".ref-card">
+            <h3>References</h3>
+            {% for r in d.referees %}
+              <div class="ref-card">
+                <div class="ref-name">{{ r.name or '' }}{% if r.position %} — {{ r.position }}{% endif %}</div>
+                {% if r.company %}<div class="ref-company">{{ r.company }}</div>{% endif %}
+                <div class="ref-meta">
+                  {% if r.email %}<div class="row">Email: {{ r.email }}</div>{% endif %}
+                  {% if r.mobile %}<div class="row">Phone: {{ r.mobile }}</div>{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </section>
+        {% endif %}
+
+      </main>
+    </div>
+  </section>
+</div>
+
+{# ===== Hidden source for LEFT SIDEBAR (paginated) ===== #}
+<div id="left-source" style="display:none">
+
+  {# CONTACT #}
+  {% set show_contact = d.contact.email or d.contact.phone or d.contact.address or d.contact.linkedin or d.contact.github or d.contact.portfolio %}
+  {% if show_contact %}
+  <div class="sb-section" data-title="Contact" data-cont="Contact (cont.)">
+    <ul class="contact-list">
+      {% if d.contact.phone %}
+      <li class="contact-item sb-unit">{{ icon('phone') }}<span>{{ d.contact.phone }}</span></li>
+      {% endif %}
+      {% if d.contact.email %}
+      <li class="contact-item sb-unit">{{ icon('email') }}<a href="mailto:{{ d.contact.email }}">{{ d.contact.email }}</a></li>
+      {% endif %}
+      {% if d.contact.address %}
+      <li class="contact-item sb-unit">{{ icon('location') }}<span>{{ d.contact.address }}</span></li>
+      {% endif %}
+      {% if d.contact.linkedin %}
+      <li class="contact-item sb-unit">{{ icon('linkedin') }}<a href="{{ d.contact.linkedin }}" target="_blank" rel="noreferrer">LinkedIn</a></li>
+      {% endif %}
+      {% if d.contact.github %}
+      <li class="contact-item sb-unit">{{ icon('github') }}<a href="{{ d.contact.github }}" target="_blank" rel="noreferrer">GitHub</a></li>
+      {% endif %}
+      {% if d.contact.portfolio %}
+      <li class="contact-item sb-unit">{{ icon('portfolio') }}<a href="{{ d.contact.portfolio }}" target="_blank" rel="noreferrer">Portfolio</a></li>
+      {% endif %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {# EDUCATION (tertiary entries) #}
+  {% if d.education and d.education|length %}
+  <div class="sb-section" data-title="Education" data-cont="Education (cont.)">
+    {% for e in d.education %}
+      <div class="edu sb-unit">
+        {% set deg = e.degree_and_type or e.program or e.type %}
+        {% if deg %}<div class="deg">{{ deg }}</div>{% endif %}
+        {% if e.university %}<div class="uni">{{ e.university }}</div>{% endif %}
+        {% set bits = [] %}
+        {% if e.period %}{% set _ = bits.append(e.period) %}{% endif %}
+        {% if e.grade %}{% set _ = bits.append(e.grade) %}{% endif %}
+        {% if e.gpa %}{% set _ = bits.append('GPA: ' ~ e.gpa) %}{% endif %}
+        {% if bits %}<div class="meta">{{ bits|join(' • ') }}</div>{% endif %}
+
+        {% if e.thesis %}<div class="meta">Thesis: {{ e.thesis }}</div>{% endif %}
+        {% if e.research %}
+          <ul class="edu-research">
+            {% for line in e.research.splitlines() if line.strip() %}
+              <li>{{ line }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# SKILLS (as bullets to match sample) #}
+  {% if d.skills and d.skills|length %}
+  <div class="sb-section" data-title="Skills" data-cont="Skills (cont.)">
+    <ul class="bullets">
+      {% for s in d.skills %}<li class="sb-unit">{{ s }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {# LANGUAGES #}
+  {% if d.languages and d.languages|length %}
+  <div class="sb-section" data-title="Language" data-cont="Language (cont.)">
+    <ul class="bullets">
+      {% for l in d.languages %}<li class="sb-unit">{{ l }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {# CERTIFICATIONS (sidebar) #}
+  {% if d.certifications and d.certifications|length %}
+  <div class="sb-section" data-title="Certifications" data-cont="Certifications (cont.)">
+    {% for c in d.certifications %}
+      <div class="sb-unit">
+        <div><strong>{{ c.name }}</strong>{% if c.issuer %} — {{ c.issuer }}{% endif %}</div>
+        {% set meta = [] %}
+        {% if c.issue %}{% set _ = meta.append('Issued ' ~ c.issue) %}{% endif %}
+        {% if c.expiry %}{% set _ = meta.append('Expires ' ~ c.expiry) %}{% endif %}
+        {% if c.credential_id %}{% set _ = meta.append('ID: ' ~ c.credential_id) %}{% endif %}
+        {% if meta|length %}<div class="muted">{{ meta|join(' • ') }}</div>{% endif %}
+        {% if c.url %}<div class="muted">{{ c.url }}</div>{% endif %}
+        {% if c.description %}
+          <ul class="bullets">
+            {% for ln in c.description.splitlines() if ln.strip() %}<li>{{ ln }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ACHIEVEMENTS #}
+  {% if d.achievements and d.achievements|length %}
+  <div class="sb-section" data-title="Achievements" data-cont="Achievements (cont.)">
+    <ul class="bullets">
+      {% for a in d.achievements %}<li class="sb-unit">{{ a }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {# ADDITIONAL (each becomes lines, no bullets) #}
+  {% if d.extras and d.extras|length %}
+    {% for ex in d.extras %}
+      {% set _desc = ex.description or '' %}
+      {% set _lab = ex.name or 'Additional' %}
+      <div class="sb-section" data-title="{{ _lab }}" data-cont="{{ _lab }} (cont.)" data-kind="extras">
+        <textarea class="sb-lines" style="display:none">{{ _desc }}</textarea>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  const wrap = document.getElementById('pages');
+  const first = wrap.querySelector('.page');
+  if (!first) return;
+
+  const pages = () => Array.from(wrap.querySelectorAll('.page'));
+  function newPage(){
+    const p = document.createElement('section');
+    p.className = 'page';
+    p.innerHTML = `
+      <div class="grid">
+        <header class="header">
+          <div class="pagebar">
+            <div>
+              <h1 class="name" style="font-size:20pt;margin:0">{{ d.contact.full_name or '' }}</h1>
+              {% if d.contact.current_title %}<div class="title">{{ d.contact.current_title }}</div>{% endif %}
+            </div>
+            <div class="mini">Page <span class="pgno"></span></div>
+          </div>
+        </header>
+        <aside class="left"></aside>
+        <main class="right"></main>
+      </div>`;
+    wrap.appendChild(p);
+    return p;
+  }
+  function ensurePage(i){ while (pages().length <= i) newPage(); return pages()[i]; }
+  const overflow = el => (el.scrollHeight - el.clientHeight) > 0;
+
+  /* ---------- RIGHT FLOW ---------- */
+  const rBlocks = Array.from(first.querySelector('.right').children);
+  first.querySelector('.right').innerHTML = '';
+  let rIdx = 0, rPage = ensurePage(rIdx), rCol = rPage.querySelector('.right');
+
+  function titleShell(src, cont){
+    const s = document.createElement('section');
+    s.className = (src.className || '') + ' section';
+    const h = src.querySelector('h3'); const t = (src.dataset.title || (h? h.textContent : '')).trim();
+    if (t){ const H = document.createElement('h3'); H.textContent = t + (cont ? ' (cont.)' : ''); s.appendChild(H); }
+    return s;
+  }
+  function pushRight(block){
+    rCol.appendChild(block);
+    if (overflow(rPage)){ rCol.removeChild(block); rIdx++; rPage = ensurePage(rIdx); rCol = rPage.querySelector('.right'); rCol.appendChild(block); }
+  }
+
+  for (const blk of rBlocks){
+    const splitSel = blk.getAttribute('data-split');
+    if (!splitSel){ pushRight(blk); continue; }
+
+    const items = Array.from(blk.querySelectorAll(splitSel));
+    let shell = titleShell(blk,false);
+    pushRight(shell);
+
+    for (const it of items){
+      shell.appendChild(it);
+      if (overflow(rPage)){
+        shell.removeChild(it);
+        rIdx++; rPage = ensurePage(rIdx); rCol = rPage.querySelector('.right');
+        shell = titleShell(blk,true); rCol.appendChild(shell); shell.appendChild(it);
+      }
+    }
+  }
+
+  /* ---------- LEFT PREPROCESS (Extras → lines) ---------- */
+  const leftSource = document.getElementById('left-source');
+  Array.from(leftSource.querySelectorAll('.sb-section[data-kind="extras"]')).forEach(sec=>{
+    const ta = sec.querySelector('.sb-lines'); if (!ta) return;
+    const raw = (ta.value || '').replace(/\r/g,''); ta.remove();
+    const lines = raw.split('\n').map(s=>(s||'').replace(/^\s*[-•]\s*/,'').trim()).filter(Boolean);
+    if (!lines.length) return;
+    const box = document.createElement('div'); box.className = 'extras-plain';
+    lines.forEach(t=>{ const div = document.createElement('div'); div.className='extra-line sb-unit'; div.textContent=t; box.appendChild(div); });
+    sec.appendChild(box);
+  });
+
+  /* ---------- LEFT FLOW (ribbon headers + pagination) ---------- */
+  let lIdx = 0, lPage = ensurePage(0), lCol = lPage.querySelector('.left');
+
+  function addBanner(text){
+    if (!text) return;
+    const b = document.createElement('div'); b.className = 'sb-banner'; b.textContent = text; lCol.appendChild(b);
+    if (overflow(lPage)){ lCol.removeChild(b); lIdx++; lPage = ensurePage(lIdx); lCol = lPage.querySelector('.left'); lCol.appendChild(b); }
+  }
+
+  const sections = Array.from(leftSource.querySelectorAll('.sb-section'));
+  for (const sec of sections){
+    const title = sec.dataset.title || '';
+    const cont  = sec.dataset.cont  || (title ? title + ' (cont.)' : '');
+    const units = Array.from(sec.querySelectorAll('.sb-unit'));
+    if (!units.length) continue;
+
+    let placed = false;
+    addBanner(title);
+
+    for (const node of units){
+      const el = node.cloneNode(true);
+      lCol.appendChild(el);
+      if (overflow(lPage)){
+        lCol.removeChild(el);
+        lIdx++; lPage = ensurePage(lIdx); lCol = lPage.querySelector('.left');
+        addBanner(placed ? cont : (title ? title + ' (cont.)' : ''));
+        lCol.appendChild(el);
+      }
+      placed = true;
+    }
+
+    const hr = document.createElement('div'); hr.className = 'hr';
+    lCol.appendChild(hr);
+    if (overflow(lPage)) lCol.removeChild(hr);
+  }
+
+  /* ---------- Page numbers ---------- */
+  pages().forEach((p,i)=>{ const span = p.querySelector('.pgno'); if (span) span.textContent = String(i+1); });
+})();
+</script>
+</body>
+</html>

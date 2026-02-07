@@ -1,0 +1,28 @@
+{
+  "name": "Balanced-syde (SVG)",
+  "modes": ["html", "svg"],
+  "html": { "path": "template.html" },
+  "svg": {
+    "path": ".",
+    "pages": ["page1.svg", "page2.svg"],
+    "layout": {
+      "page_size": "A4",
+      "orientation": "portrait",
+      "width_px": 793.7,
+      "height_px": 1122.5,
+      "margin_px": 30,
+      "columns": { "left": 279, "gap": 38, "right": 446.7 }
+    },
+    "styles": {
+      "brand_color": "#0ea5e9",
+      "text_color": "#111",
+      "muted_color": "#666",
+      "rule_color": "#e5e7eb",
+      "font_family": "Inter, sans-serif"
+    },
+    "sections": {
+      "left": ["contact","skills_structured","skills","publications","extras","referees"],
+      "right": ["profile","work","education","certifications","secondary"]
+    }
+  }
+}

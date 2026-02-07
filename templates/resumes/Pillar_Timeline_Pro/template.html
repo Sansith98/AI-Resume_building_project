@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>{{ d.contact.full_name or 'Resume' }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --page-w:210mm; --page-h:297mm; --left-w:76mm;
+
+    --ink:#101418; --muted:#606b78; --paper:#fff; --bg:#f5f7fb;
+    --brand:#0e7490; /* teal-700 */
+    --band:#0b2530;  /* deep slate for header band */
+    --chip:#e7eef6; --rule:#e6ecf2;
+  }
+  @page{ size:A4; margin:0 }
+  html,body{ margin:0; background:var(--bg); color:var(--ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #pages{ width:var(--page-w); margin:8mm auto; counter-reset: page; }
+  .page{ width:var(--page-w); height:var(--page-h); background:var(--paper);
+    box-shadow:0 2mm 8mm rgba(0,0,0,.1); position:relative; overflow:hidden; counter-increment:page; margin-bottom:8mm; }
+
+  .grid{ position:absolute; inset:0; display:grid; grid-template-columns: var(--left-w) 1fr; grid-template-rows:auto 1fr; }
+
+  /* Header band (repeats every page) */
+  .band{ grid-column:1/-1; display:flex; gap:12mm; align-items:flex-end; background:var(--band); color:#fff;
+    padding:10mm 14mm 7mm; }
+  .band .who .name{ font-size:28pt; font-weight:900; letter-spacing:.4px; margin:0; line-height:1; }
+  .band .who .role{ opacity:.9; letter-spacing:.3px; margin-top:2mm; }
+  .band .pg{ margin-left:auto; opacity:.9; font-weight:600 }
+
+  /* Left column */
+  .left{ background:#f1f4f7; padding:10mm 7mm 12mm; }
+  .photo{ width:40mm; height:40mm; object-fit:cover; border-radius:14mm; display: {{ 'block' if d.contact.photo else 'none' }};
+    box-shadow:0 0 0 5px #fff, 0 2px 10px rgba(0,0,0,.15); margin:4mm auto 8mm; }
+  .lsec{ margin: 0 0 8mm; break-inside:avoid; }
+  .lsec h4{ background:#16212a; color:#fff; padding:6px 12px; border-radius:10px; margin:0 0 6px; letter-spacing:.6px; text-transform:uppercase; font-size:10.5pt; font-weight:800; }
+  .contact{ list-style:none; margin:0; padding:0; }
+  .row{ display:grid; grid-template-columns:16px 1fr; column-gap:8px; align-items:center; margin:2.2mm 0; line-height:1.35; }
+  .ico{ width:14px; height:14px; display:inline-flex; } .ico svg{ width:14px; height:14px; display:block; fill:currentColor; }
+  .left a{ color:inherit; text-decoration:none; border-bottom:1px solid transparent; } .left a:hover{ border-color:currentColor; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{ background:var(--chip); border:1px solid #d6e0ea; padding:2px 8px; border-radius:999px; font-size:10pt; }
+
+  .edu-card{ background:#fff; border:1px solid var(--rule); border-radius:10px; padding:8px 10px; margin:5px 0; }
+  .edu-card .deg{ font-weight:800 }
+  .edu-meta{ color:var(--muted); font-size:10.5pt }
+
+  .exam{ margin:1.5mm 0 0 }
+  .exam h5{ margin:6px 0 3px; font-size:10.5pt; color:#0f172a }
+  .exam .yr{ color:var(--muted); font-weight:600; margin-left:6px }
+  .exam .line{ display:flex; justify-content:space-between; border-bottom:1px dashed #dbe2ea; padding:2px 0; font-size:10.5pt }
+  .hr{ height:1px; background:var(--rule); margin:5mm 0 0 }
+
+  /* Right column */
+  .right{ padding:8mm 14mm 14mm; }
+  .rsec{ margin-bottom:8mm; page-break-inside:avoid; break-inside:avoid; }
+  .rsec h3{ text-transform:uppercase; letter-spacing:.6px; margin:0 0 4mm; font-size:12pt; }
+
+  /* Timeline for work */
+  .timeline{ display:flex; flex-direction:column; gap:8mm; }
+  .job{ display:grid; grid-template-columns: 24mm 6mm 1fr; column-gap:8mm; }
+  .job .yr{ color:var(--muted); font-weight:800; white-space:nowrap }
+  .job .bar{ position:relative } .job .bar::before{ content:""; position:absolute; left:50%; top:0; bottom:0; width:2px; background:var(--rule); transform:translateX(-50%) }
+  .job .dot{ position:absolute; left:50%; top:2px; width:9px; height:9px; border-radius:50%; background:var(--brand); transform:translate(-50%,0); box-shadow:0 0 0 3px #eaf5f7; }
+  .job .role{ font-weight:800 } .job .co{ font-weight:600 }
+  .meta{ color:var(--muted) }
+  .bullets{ margin:2mm 0 0; padding-left:18px } .bullets li{ margin:1.5mm 0 }
+
+  /* Cards for other right sections */
+  .card{ border:1px solid var(--rule); border-radius:10px; padding:8px 10px; margin:5px 0 }
+  .ref .name{ font-weight:800 }
+
+  @media print{
+    html,body{ background:#fff }
+    #pages{ margin:0 auto }
+    .page{ box-shadow:none; margin-bottom:0 }
+  }
+</style>
+</head>
+<body>
+
+{# simple SVG include macro (icons live in templates/resumes/SVG/*.svg) #}
+{% macro icon(n) -%}<span class="ico">{% include 'resumes/SVG/' ~ n ~ '.svg' ignore missing %}</span>{%- endmacro %}
+
+<div id="pages">
+  <section class="page">
+    <div class="grid">
+      <header class="band">
+        <div class="who">
+          <h1 class="name">{{ d.contact.full_name or '' }}</h1>
+          <div class="role">{{ d.contact.current_title or '' }}</div>
+        </div>
+        <div class="pg">Page <span class="pgno">1</span></div>
+      </header>
+
+      <!-- LEFT -->
+      <aside class="left">
+        {% if d.contact.photo %}<img class="photo" src="{{ d.contact.photo }}" alt="Photo">{% endif %}
+
+        {% set show_contact = d.contact.email or d.contact.phone or d.contact.address or d.contact.linkedin or d.contact.portfolio or d.contact.github %}
+        {% if show_contact %}
+        <section class="lsec">
+          <h4>Contact</h4>
+          <ul class="contact">
+            {% if d.contact.phone %}<li class="row">{{ icon('phone') }}<span>{{ d.contact.phone }}</span></li>{% endif %}
+            {% if d.contact.email %}<li class="row">{{ icon('email') }}<a href="mailto:{{ d.contact.email }}">{{ d.contact.email }}</a></li>{% endif %}
+            {% if d.contact.address %}<li class="row">{{ icon('location') }}<span>{{ d.contact.address }}</span></li>{% endif %}
+            {% if d.contact.linkedin %}<li class="row">{{ icon('linkedin') }}<a href="{{ d.contact.linkedin }}" target="_blank" rel="noreferrer">LinkedIn</a></li>{% endif %}
+            {% if d.contact.portfolio %}<li class="row">{{ icon('portfolio') }}<a href="{{ d.contact.portfolio }}" target="_blank" rel="noreferrer">Portfolio</a></li>{% endif %}
+            {% if d.contact.github %}<li class="row">{{ icon('github') }}<a href="{{ d.contact.github }}" target="_blank" rel="noreferrer">GitHub</a></li>{% endif %}
+          </ul>
+        </section>
+        {% endif %}
+
+        {% if d.profile %}
+        <section class="lsec">
+          <h4>Summary</h4>
+          <div class="card">{{ d.profile }}</div>
+        </section>
+        {% endif %}
+
+        {% if d.skills and d.skills|length %}
+        <section class="lsec">
+          <h4>Skills</h4>
+          <div class="chips">
+            {% for s in d.skills %}<span class="chip">{{ s }}</span>{% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.certifications and d.certifications|length %}
+        <section class="lsec">
+          <h4>Certifications</h4>
+          {% for c in d.certifications %}
+            <div class="edu-card">
+              <div class="deg">{{ c.name or '' }}{% if c.issuer %} — {{ c.issuer }}{% endif %}</div>
+              {% set meta=[] %}
+              {% if c.issue %}{% set _=meta.append('Issued ' ~ c.issue) %}{% endif %}
+              {% if c.expiry %}{% set _=meta.append('Expires ' ~ c.expiry) %}{% endif %}
+              {% if c.credential_id %}{% set _=meta.append('ID: ' ~ c.credential_id) %}{% endif %}
+              {% if meta %}<div class="edu-meta">{{ meta|join(' • ') }}</div>{% endif %}
+              {% if c.url %}<div class="edu-meta">{{ c.url }}</div>{% endif %}
+              {% if c.description %}
+                <ul class="bullets">{% for ln in c.description.splitlines() if ln.strip() %}<li>{{ ln }}</li>{% endfor %}</ul>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        {% if d.achievements and d.achievements|length %}
+        <section class="lsec">
+          <h4>Achievements</h4>
+          <ul class="bullets">{% for a in d.achievements %}<li>{{ a }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+
+        {% if d.sports and d.sports|length %}
+        <section class="lsec">
+          <h4>Sports & Activities</h4>
+          <ul class="bullets">{% for s in d.sports %}<li>{{ s }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+      </aside>
+
+      <!-- RIGHT -->
+      <main class="right">
+        {% if d.work and d.work|length %}
+        <section class="rsec" data-title="Professional Experience" data-split=".job">
+          <h3>Professional Experience</h3>
+          <div class="timeline" id="work-timeline">
+            {# render in given order; JS will sort newest→oldest robustly #}
+            {% for w in d.work %}
+            <article class="job">
+              <div class="yr" data-from="{{ w.from or '' }}" data-to="{{ w.to or '' }}">{{ (w.from or '') ~ (' – ' ~ (w.to or '')) if (w.from or w.to) else '' }}</div>
+              <div class="bar"><span class="dot"></span></div>
+              <div>
+                <div class="role">{{ w.title or '' }}</div>
+                {% if w.company %}<div class="co">{{ w.company }}</div>{% endif %}
+                {% if w.location %}<div class="meta">{{ w.location }}</div>{% endif %}
+                {% if w.bullets and w.bullets|length %}
+                  <ul class="bullets">{% for b in w.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+                {% endif %}
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.education and d.education|length %}
+        <section class="rsec" data-title="Education" data-split=".e-row">
+          <h3>Education</h3>
+          <div id="edu-wrap">
+            {% for e in d.education %}
+              <div class="e-row card" data-degree="{{ (e.type or e.degree_type or '')|lower }}" data-period="{{ e.period or '' }}">
+                <div class="role"><strong>{{ e.degree_and_type or e.program or e.type or '' }}</strong></div>
+                {% if e.university %}<div class="co">{{ e.university }}</div>{% endif %}
+                {% if e.period or e.grade or e.gpa %}
+                  <div class="meta">
+                    {{ e.period or '' }}{% if e.grade %} • {{ e.grade }}{% endif %}{% if e.gpa %} • GPA: {{ e.gpa }}{% endif %}
+                  </div>
+                {% endif %}
+                {% if e.thesis %}<div class="meta">Thesis: {{ e.thesis }}</div>{% endif %}
+                {% if e.research %}
+                  <ul class="bullets">{% for ln in e.research.splitlines() if ln.strip() %}<li>{{ ln }}</li>{% endfor %}</ul>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.publications and d.publications|length %}
+        <section class="rsec" data-title="Publications" data-split=".pub">
+          <h3>Publications</h3>
+          <div id="pub-wrap">
+            {% for p in d.publications %}
+              <div class="pub card" data-year="{{ p.year or '' }}" data-month="{{ p.month or '' }}">
+                <div class="role"><strong>{{ p.title or '' }}</strong></div>
+                {% if p.venue %}<div class="co">{{ p.venue }}</div>{% endif %}
+                {% if p.year or p.month %}<div class="meta">{{ p.month or '' }} {{ p.year or '' }}</div>{% endif %}
+                {% if p.link %}<div class="meta">{{ p.link }}</div>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.secondary and (d.secondary.schools or d.secondary.ol or d.secondary.al) %}
+        <section class="rsec" data-title="Secondary Education" data-split=".school-block">
+          <h3>Secondary Education</h3>
+          <div>
+            {% for s in d.secondary.schools or [] %}
+              <div class="school-block card">
+                <div class="role"><strong>{{ s.name or '' }}</strong></div>
+                {% if s.period %}<div class="meta">{{ s.period }}</div>{% endif %}
+              </div>
+            {% endfor %}
+
+            {% if d.secondary.ol or d.secondary.ol_year %}
+              <div class="card exam">
+                <h5>O/L <span class="yr">{{ d.secondary.ol_year or '' }}</span></h5>
+                {% for it in d.secondary.ol or [] %}
+                  <div class="line"><span>{{ it.subject or '' }}</span><span>{{ it.grade or '' }}</span></div>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% if d.secondary.al or d.secondary.al_year %}
+              <div class="card exam">
+                <h5>A/L <span class="yr">{{ d.secondary.al_year or '' }}</span></h5>
+                {% for it in d.secondary.al or [] %}
+                  <div class="line"><span>{{ it.subject or '' }}</span><span>{{ it.grade or '' }}</span></div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.extras and d.extras|length %}
+        <section class="rsec" data-title="Additional" data-split=".xrow">
+          <h3>Additional</h3>
+          <div>
+            {% for x in d.extras %}
+              <div class="xrow card">
+                {% if x.name %}<div class="role"><strong>{{ x.name }}</strong></div>{% endif %}
+                {% if x.description %}
+                  <ul class="bullets">{% for ln in x.description.splitlines() if ln.strip() %}<li>{{ ln }}</li>{% endfor %}</ul>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {% if d.referees and d.referees|length %}
+        <section class="rsec" data-title="Referees" data-split=".ref">
+          <h3>Referees</h3>
+          {% for r in d.referees %}
+            <div class="ref card">
+              <div class="name">{{ r.name or '' }}{% if r.position %} — {{ r.position }}{% endif %}</div>
+              <div class="meta">
+                {% set bits=[] %}
+                {% if r.email %}{% set _=bits.append('Email: ' ~ r.email) %}{% endif %}
+                {% if r.mobile %}{% set _=bits.append('Mobile: ' ~ r.mobile) %}{% endif %}
+                {{ bits|join(' | ') }}
+              </div>
+            </div>
+          {% endfor %}
+        </section>
+        {% endif %}
+      </main>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ========= helpers ========= */
+(function(){
+  const wrap = document.getElementById('pages');
+  const first = wrap.querySelector('.page');
+  const MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+
+  const parseMDY = (txt)=>{
+    if(!txt) return {y:0,m:0};
+    const t = (txt||'').toString().trim();
+    if(/^present$/i.test(t)) return {y:9999,m:12};
+    const m = t.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i);
+    const y = t.match(/(20\d{2}|19\d{2})/);
+    return { y: y? +y[1] : 0, m: m ? MONTHS[m[1].toLowerCase()]||0 : 0 };
+  };
+
+  /* ---- sort WORK newest→oldest ---- */
+  const jobs = Array.from(document.querySelectorAll('.job'));
+  jobs.forEach(j=>{
+    const yr = j.querySelector('.yr');
+    const TO = parseMDY(yr?.dataset.to||'');
+    const FR = parseMDY(yr?.dataset.from||'');
+    j.dataset.sort = String(TO.y*100 + TO.m || FR.y*100 + FR.m);
+  });
+  jobs.sort((a,b)=> (+b.dataset.sort||0) - (+a.dataset.sort||0))
+      .forEach(n=> n.parentElement.appendChild(n));
+
+  /* ---- sort EDUCATION by weight + recency ---- */
+  const rank = (deg)=>{
+    const x = (deg||'').toLowerCase();
+    if (x.includes('phd') || x==='phd') return 10;
+    if (x.includes('master')) return 9;
+    if (x.includes('bachelor') || x==='bsc' || x==='ba') return 8;
+    if (x.includes('diploma')) return 7;
+    return 1;
+  };
+  const eds = Array.from(document.querySelectorAll('#edu-wrap .e-row'));
+  eds.forEach(e=>{
+    const w = rank(e.dataset.degree);
+    const {y,m} = parseMDY((e.dataset.period||'').split('–').slice(-1)[0]);
+    e.dataset.sort = String(w*100000 + y*100 + m);
+  });
+  eds.sort((a,b)=> (+b.dataset.sort) - (+a.dataset.sort))
+     .forEach(n=> n.parentElement.appendChild(n));
+
+  /* ---- sort PUBLICATIONS by year desc then month ---- */
+  const pubs = Array.from(document.querySelectorAll('#pub-wrap .pub'));
+  pubs.forEach(p=>{
+    const y = +(p.dataset.year||0);
+    let m = p.dataset.month||'';
+    if (/^\d+$/.test(m)) m = +m;
+    else { const mm = MONTHS[(m||'').toString().slice(0,3).toLowerCase()]; m = mm||0; }
+    p.dataset.sort = String(y*100 + (+m));
+  });
+  pubs.sort((a,b)=> (+b.dataset.sort) - (+a.dataset.sort))
+      .forEach(n=> n.parentElement.appendChild(n));
+
+  /* ---- pagination (repeat header band) ---- */
+  const pages = ()=> Array.from(wrap.querySelectorAll('.page'));
+  function newPage(){
+    const p = document.createElement('section');
+    p.className='page';
+    p.innerHTML = `
+      <div class="grid">
+        <header class="band">
+          <div class="who">
+            <h1 class="name">{{ (d.contact.full_name or '')|e }}</h1>
+            <div class="role">{{ (d.contact.current_title or '')|e }}</div>
+          </div>
+          <div class="pg">Page <span class="pgno"></span></div>
+        </header>
+        <aside class="left"></aside>
+        <main class="right"></main>
+      </div>`;
+    wrap.appendChild(p);
+    return p;
+  }
+  function ensurePage(i){ while(pages().length<=i) newPage(); return pages()[i]; }
+  const overflow = el => (el.scrollHeight - el.clientHeight) > 0;
+
+  /* move content from first.page into paginated shells */
+  const leftSrc  = first.querySelector('.left').cloneNode(true);
+  const rightSrc = first.querySelector('.right').cloneNode(true);
+  first.querySelector('.left').innerHTML='';
+  first.querySelector('.right').innerHTML='';
+
+  // RIGHT flow
+  let rIdx=0, rPage=ensurePage(0), rCol=rPage.querySelector('.right');
+  Array.from(rightSrc.children).forEach(sec=>{
+    const splitSel = sec.getAttribute('data-split');
+    if (!splitSel){ rCol.appendChild(sec); if(overflow(rPage)){ rCol.removeChild(sec); rIdx++; rPage=ensurePage(rIdx); rCol=rPage.querySelector('.right'); rCol.appendChild(sec);} return; }
+    const shell = (title,cont)=>{ const s=document.createElement('section'); s.className='rsec'; const h=document.createElement('h3'); h.textContent=title+(cont?' (cont.)':''); s.appendChild(h); return s; };
+    let title = sec.querySelector('h3')?.textContent || sec.dataset.title || '';
+    let box = shell(title,false); rCol.appendChild(box);
+    Array.from(sec.querySelectorAll(splitSel)).forEach(item=>{
+      box.appendChild(item);
+      if (overflow(rPage)){ box.removeChild(item); rIdx++; rPage=ensurePage(rIdx); rCol=rPage.querySelector('.right'); box=shell(title,true); rCol.appendChild(box); box.appendChild(item); }
+    });
+  });
+
+  // LEFT flow (sections are compact; keep order)
+  let lIdx=0, lPage=ensurePage(0), lCol=lPage.querySelector('.left');
+  Array.from(leftSrc.children).forEach(sec=>{
+    lCol.appendChild(sec);
+    if (overflow(lPage)){ lCol.removeChild(sec); lIdx++; lPage=ensurePage(lIdx); lCol=lPage.querySelector('.left'); lCol.appendChild(sec); }
+  });
+
+  // Page numbers
+  pages().forEach((p,i)=>{ const s=p.querySelector('.pgno'); if(s) s.textContent=String(i+1); });
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{{ d.contact.full_name or '' }} — Resume</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+  :root{
+    --page-w: 210mm; --page-h: 297mm;
+    --brand:#0f2c3a; --ink:#18222c; --muted:#6b7280; --rule:#e5e7eb;
+    --left-w: 70mm;
+    --date-col: 80px;
+    --date-gap: 14px;
+    --line:#dbe6ea;
+  }
+
+  .ref-item .small { line-height: 1.35; }
+  .ref-item .muted.small { display:block; }
+  .ref-item > div + .ref-title { margin-top: 2px; }
+  .ref-item .muted.small + .muted.small { margin-top: 2px; }
+
+  /* make the position/org line clearly visible */
+  .ref-title { font-weight: 600; color: #2b3a45; }
+
+
+  @page { size: A4; margin: 0; }
+  html,body{
+    background:#eef2f6; margin:0;
+    font: 12.2px/1.45 Inter, system-ui, -apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+  }
+
+  #pages{ width: var(--page-w); margin: 10mm auto; }
+  .page{
+    width: var(--page-w); height: var(--page-h);
+    background:#fff; position:relative; overflow:hidden;
+    box-shadow: 0 1mm 6mm rgba(0,0,0,.12); margin-bottom: 8mm;
+    counter-increment: page;
+  }
+
+  .grid{ position:absolute; inset:0; display:grid;
+    grid-template-columns: var(--left-w) 1fr; grid-template-rows: auto 1fr; }
+
+  /* Header band */
+  .band{
+    grid-column:1 / -1; background:var(--brand); color:#eaf2ff;
+    padding: 12mm 12mm 8mm; display:flex; align-items:flex-end;
+    justify-content:space-between; gap:10mm;
+  }
+  .name{ margin:0; font-weight:800; font-size: 24pt; letter-spacing:.3px; }
+  .role{ margin:.5mm 0 0; font-size: 11pt; opacity:.95; }
+  .pg{ font-size:10pt; opacity:.9; }
+  .pg .pgno::before{ content: none; }
+
+  /* Columns */
+  .left{ background:#f6f8fb; padding: 10mm 7mm; overflow:hidden; }
+  .right{ padding: 12mm 14mm; overflow:hidden; }
+
+  /* Section rhythm */
+  .left  .sb-section { margin-bottom: 6mm; }
+  .right .r-section { margin-bottom: 8mm; }
+  .sec-title{
+    font-weight:800; text-transform:uppercase; font-size:10.5pt;
+    color:#174e7a; letter-spacing:.6px; margin:0 0 4mm; padding-top:1mm;
+  }
+  .sb-unit + .sb-unit { margin-top: 3mm; }
+  .r-card + .r-card { margin-top: 3mm; }
+  .sec-title + .sb-unit,
+  .sec-title + .r-card,
+  .sec-title + .work-item { margin-top: 2mm; }
+
+  /* Sidebar pieces */
+  .contact-list{ list-style:none; margin:0; padding:0; }
+  .contact-item{ display:grid; grid-template-columns: 14px 1fr; column-gap:8px; align-items:center; margin:2mm 0; color:#19384a; }
+  .contact-item a{ color:#19384a; text-decoration:none; border-bottom:1px solid transparent; }
+  .contact-item a:hover{ border-color:#19384a; }
+  .edu-program{ font-weight:700; }
+  .edu-univ{ color:#4b5a67; }
+  .edu-meta{ color:#6b7280; }
+  .edu-research{ list-style:disc; margin:1.5mm 0 0 16px; padding:0; }
+  .hr{ height:1px; background:var(--rule); margin: 4mm 0; }
+  .chip{
+    display:inline-block; background:#eef6ff; border:1px solid #cfe3ff;
+    border-radius:999px; padding:2px 8px; margin:2px; font-size:10pt; color:#174e7a;
+  }
+
+  /* Right side cards */
+  .section{ margin-bottom: 6mm; }
+  .r-card{
+    background:#fbfdff; border:1px solid #e7eef5; border-radius:8px; padding:8px 10px;
+  }
+
+  /* Bullets */
+  .bullets{ margin: 2mm 0 0; padding-left: 18px; }
+  .bullets li{ margin:1.6mm 0; }
+
+  /* Work timeline */
+  .work-item{
+    position:relative;
+    display:grid; grid-template-columns: var(--date-col) 1fr;
+    column-gap: var(--date-gap); row-gap: 2mm;
+    padding-bottom: 3mm; margin-bottom: 5mm; align-items:start;
+  }
+  .work-item .line{
+    position:absolute; top: 2px; bottom: 2px;
+    left: calc(var(--date-col) + var(--date-gap)/2 - 1px);
+    width:2px; background:var(--line); border-radius:2px;
+  }
+  .work-item .date{
+    color:#64748b; font-weight:700;
+    /* was white-space:nowrap; margin-top:2px; */
+    white-space: normal;         /* let it wrap */
+    overflow-wrap: anywhere;     /* break long tokens if needed */
+    margin-top: 2px;
+    padding-right: 4px;          /* a little breathing room from the line */
+  }
+
+  /* Referees */
+  .ref-item{ margin-bottom:4mm; }
+  .small{ font-size: 10.5px; }
+  .muted{ color:#6b7280; }
+
+  /* SVG clamp (prevents icon blowups) */
+  .ico{ display:inline-flex; width:14px; height:14px; align-items:center; justify-content:center; flex:0 0 14px; line-height:0; }
+  .ico svg{
+    width:14px !important; height:14px !important;
+    min-width:14px !important; min-height:14px !important;
+    max-width:14px !important; max-height:14px !important;
+    display:block; fill:currentColor; stroke:currentColor; overflow:visible;
+  }
+  .ico svg style, .ico svg defs{ display:none !important; }
+  svg[width="100%"], svg[height="100%"]{ width:14px !important; height:14px !important; }
+  svg{ max-width:100% !important; max-height:100% !important; }
+
+  @media print{
+    html,body{ background:#fff; }
+    #pages{ margin:0 auto; }
+    .page{ box-shadow:none; margin:0; }
+  }
+</style>
+
+</head>
+<body>
+
+{# ---------- ICON MACRO ---------- #}
+{% macro icon(name) -%}
+  <span class="ico" aria-hidden="true">
+    {% include 'resumes/SVG/' ~ name ~ '.svg' ignore missing %}
+  </span>
+{%- endmacro %}
+
+<!-- ========== PAGES (shell) ========== -->
+<div id="pages">
+  <section class="page">
+    <div class="grid">
+      <header class="band">
+        <div>
+          <h1 class="name">{{ d.contact.full_name or '' }}</h1>
+          {% if d.contact.current_title %}<div class="role">{{ d.contact.current_title }}</div>{% endif %}
+        </div>
+        <div class="pg">Page <span class="pgno"></span></div>
+      </header>
+      <aside class="left"></aside>
+      <main class="right"></main>
+    </div>
+  </section>
+</div>
+
+<!-- ========== HIDDEN SOURCES ========== -->
+
+<!-- LEFT (sidebar) — Contact, Education (PhD→MSc→BSc→Diploma→others), Certifications, Secondary -->
+<div id="left-source" style="display:none">
+  {% set C = d.contact or {} %}
+  {% if C.email or C.phone or C.address or C.linkedin or C.portfolio or C.github %}
+  <div class="sb-section" data-title="Contact">
+    <div class="sb-unit">
+      <ul class="contact-list">
+        {% if C.email %}<li class="contact-item">{{ icon('email') }} <a href="mailto:{{ C.email }}">{{ C.email }}</a></li>{% endif %}
+        {% if C.phone %}<li class="contact-item">{{ icon('phone') }} <a href="tel:{{ C.phone|replace(' ','') }}">{{ C.phone }}</a></li>{% endif %}
+        {% if C.address %}<li class="contact-item">{{ icon('location') }} {{ C.address }}</li>{% endif %}
+        {% if C.linkedin %}<li class="contact-item">{{ icon('linkedin') }} <a href="{{ C.linkedin }}">LinkedIn</a></li>{% endif %}
+        {% if C.portfolio %}<li class="contact-item">{{ icon('portfolio') }} <a href="{{ C.portfolio }}">Portfolio</a></li>{% endif %}
+        {% if C.github %}<li class="contact-item">{{ icon('github') }} <a href="{{ C.github }}">GitHub</a></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if d.education and d.education|length>0 %}
+  {% macro edu_entry(e) -%}
+    <div class="sb-unit">
+      {% set deg = e.degree_and_type or e.program or e.type %}
+      {% if deg %}<div class="edu-program">{{ deg }}</div>{% endif %}
+      {% if e.university %}<div class="edu-univ">{{ e.university }}</div>{% endif %}
+
+      {# meta #}
+      {% set bits=[] %}
+      {% if e.period %}{% set _=bits.append(e.period) %}{% endif %}
+      {% if e.grade %}{% set _=bits.append(e.grade) %}{% endif %}
+      {% if e.gpa %}{% set _=bits.append('GPA: ' ~ e.gpa) %}{% endif %}
+      {% if bits %}<div class="edu-meta">{{ bits|join(' • ') }}</div>{% endif %}
+
+      {# details (safe assembling) #}
+      {% set detail_lines = [] %}
+
+      {% if e.thesis %}{% set _=detail_lines.append('Thesis: ' ~ e.thesis) %}{% endif %}
+      {% if e.publication %}{% set _=detail_lines.append('Publication: ' ~ e.publication) %}{% endif %}
+      {% if e.published %}{% set _=detail_lines.append(e.published) %}{% endif %}
+      {% if e.ta %}{% set _=detail_lines.append('TA: ' ~ e.ta) %}{% endif %}
+      {% if e.mmm %}{% set _=detail_lines.append(e.mmm) %}{% endif %}
+      {% if e.ab_test or e.abtesting %}{% set _=detail_lines.append(e.ab_test or e.abtesting) %}{% endif %}
+      {% if e.cert or e.certification %}{% set _=detail_lines.append(e.cert or e.certification) %}{% endif %}
+
+      {# arrays under explicit keys: items / notes / points #}
+      {% set items_list  = ('items'  in e) and e['items']  or [] %}
+      {% set notes_list  = ('notes'  in e) and e['notes']  or [] %}
+      {% set points_list = ('points' in e) and e['points'] or [] %}
+
+      {% for x in items_list  %}{% if x %}{% set _=detail_lines.append(x) %}{% endif %}{% endfor %}
+      {% for x in notes_list  %}{% if x %}{% set _=detail_lines.append(x) %}{% endif %}{% endfor %}
+      {% for x in points_list %}{% if x %}{% set _=detail_lines.append(x) %}{% endif %}{% endfor %}
+
+      {% if detail_lines and detail_lines|length > 0 %}
+        <ul class="bullets" style="margin-top:2mm">
+          {% for line in detail_lines %}{% if line %}<li>{{ line }}</li>{% endif %}{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {%- endmacro %}
+
+
+  <div class="sb-section" data-title="Education">
+    {# helper to normalize degree text #}
+    {% set _ = [] %} {# no-op to keep Jinja happy #}
+
+    {# PhD / Doctorate #}
+    {% for e in d.education %}
+      {% set t = (e.degree_and_type or e.program or e.type or '')|lower %}
+      {% if 'phd' in t or 'doctor' in t %}{{ edu_entry(e) }}{% endif %}
+    {% endfor %}
+
+    {# Masters #}
+    {% for e in d.education %}
+      {% set t = (e.degree_and_type or e.program or e.type or '')|lower %}
+      {% if 'master' in t or 'msc' in t or 'm.sc' in t %}{{ edu_entry(e) }}{% endif %}
+    {% endfor %}
+
+    {# Bachelors #}
+    {% for e in d.education %}
+      {% set t = (e.degree_and_type or e.program or e.type or '')|lower %}
+      {% if 'bachelor' in t or 'bsc' in t or 'b.sc' in t %}{{ edu_entry(e) }}{% endif %}
+    {% endfor %}
+
+    {# Diplomas #}
+    {% for e in d.education %}
+      {% set t = (e.degree_and_type or e.program or e.type or '')|lower %}
+      {% if 'diploma' in t %}{{ edu_entry(e) }}{% endif %}
+    {% endfor %}
+
+    {# Others (none of the above keywords) #}
+    {% for e in d.education %}
+      {% set t = (e.degree_and_type or e.program or e.type or '')|lower %}
+      {% if not ('phd' in t or 'doctor' in t or 'master' in t or 'msc' in t or 'm.sc' in t
+                 or 'bachelor' in t or 'bsc' in t or 'b.sc' in t or 'diploma' in t) %}
+        {{ edu_entry(e) }}
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+
+
+  {% if d.certifications and d.certifications|length>0 %}
+  <div class="sb-section" data-title="Certifications">
+    {% for c in d.certifications %}
+      <div class="sb-unit">
+        <div><strong>{{ c.name }}{% if c.issuer %} — {{ c.issuer }}{% endif %}</strong></div>
+
+        {# meta: issued / expires / credential id / url #}
+        {% set meta=[] %}
+        {% set issued = c.issue or c.issued or c.issue_date %}
+        {% set expires = c.expiry or c.expires or c.expire_date %}
+        {% if issued %}{% set _=meta.append('Issued ' ~ issued) %}{% endif %}
+        {% if expires %}{% set _=meta.append('Expires ' ~ expires) %}{% endif %}
+        {% if c.credential_id %}{% set _=meta.append('ID: ' ~ c.credential_id) %}{% endif %}
+        {% if c.url %}{% set _=meta.append(c.url) %}{% endif %}
+        {% if meta %}<div class="edu-meta">{{ meta|join(' • ') }}</div>{% endif %}
+
+        {# details: description / notes[] / items[] (safe) #}
+        {% set lines = [] %}
+        {% if c.description %}{% set _=lines.append(c.description) %}{% endif %}
+        {% set notes_list = c['notes'] if (c is mapping and 'notes' in c) else [] %}
+        {% set items_list = c['items'] if (c is mapping and 'items' in c) else [] %}
+        {% for x in notes_list %}{% if x %}{% set _=lines.append(x) %}{% endif %}{% endfor %}
+        {% for x in items_list %}{% if x %}{% set _=lines.append(x) %}{% endif %}{% endfor %}
+        {% if lines and lines|length>0 %}
+          <ul class="edu-research" style="margin-top:4px">
+            {% for x in lines %}{% if x %}<li>{{ x }}</li>{% endif %}{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+      {% if not loop.last %}<div class="hr"></div>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+
+
+  {% set sec = d.secondary or {} %}
+  {% if (sec.al and sec.al|length) or (sec.ol and sec.ol|length) %}
+  <div class="sb-section" data-title="Secondary Education">
+    <div class="sb-unit">
+      {% if sec.al and sec.al|length %}
+        <div><strong>A/L {{ sec.al_year or '' }}</strong></div>
+        <ul class="edu-research">
+          {% for r in sec.al %}{% if r %}<li>{{ r.subject }} — {{ r.grade }}</li>{% endif %}{% endfor %}
+        </ul>
+      {% endif %}
+      {% if sec.ol and sec.ol|length %}
+        <div style="margin-top:6px"><strong>O/L {{ sec.ol_year or '' }}</strong></div>
+        <ul class="edu-research">
+          {% for r in sec.ol %}{% if r %}<li>{{ r.subject }} — {{ r.grade }}</li>{% endif %}{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- RIGHT (content) — Profile → Work (most-recent first) → Skills → Referees -->
+<div id="right-source" style="display:none">
+  {% if d.profile %}
+  <section class="r-section" data-title="Profile" data-split=".r-card">
+    <div class="r-card">{{ d.profile }}</div>
+  </section>
+  {% endif %}
+
+  {% if d.work and d.work|length>0 %}
+  <section class="r-section" data-title="Work Experience" data-split=".work-item">
+    {# Most-recent first: reverse the list (assumes input is oldest→newest) #}
+    {% for w in d.work|reverse %}
+      <article class="work-item">
+        <div class="date">{{ w.period or '' }}</div>
+        <div class="line" aria-hidden="true"></div>
+        <div class="content">
+          <div class="job-title">{{ w.title or '' }}</div>
+          {% if w.company %}<div class="company">{{ w.company }}</div>{% endif %}
+          {% if w.location %}<div class="work-meta">{{ w.location }}</div>{% endif %}
+          {% if w.bullets and w.bullets|length>0 %}
+            <ul class="bullets">
+              {% for b in w.bullets %}
+                {% if b %}
+                  {# sanitize leading dash from data if present #}
+                  {% set txt = (b|string)|trim %}
+                  {% if txt[:2] == '- ' %}{% set txt = txt[2:] %}{% endif %}
+                  <li>{{ txt }}</li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if d.skills and d.skills|length>0 %}
+  <section class="r-section" data-title="Skills" data-split=".skill-chunk">
+    <div class="skill-chunk r-card">
+      {% for s in d.skills %}{% if s %}<span class="chip">{{ s }}</span>{% endif %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if d.referees and d.referees|length>0 %}
+  <section class="r-section" data-title="Referees" data-split=".ref-item">
+    {% for r in d.referees %}
+      {% set title_part =
+           r.title or r.role or r.position or r.designation or r.job_title %}
+      {% set org_part =
+           r.organization or r.org or r.company or r.affiliation or r.university %}
+      {% set phone_part  = r.phone  or r.telephone %}
+      {% set mobile_part = r.mobile or r.cell %}
+
+      <div class="ref-item r-card">
+        <div><strong>{{ r.name or '' }}</strong></div>
+
+        {# Position / organization as its own visible line #}
+        {% set titleline = (title_part or '') ~ (org_part and (title_part and ', ' or '') ~ org_part or '') %}
+        {% if titleline %}<div class="ref-title">{{ titleline }}</div>{% endif %}
+
+        {# Each contact detail on its own line #}
+        {% if r.email %}<div class="muted small">Email: {{ r.email }}</div>{% endif %}
+        {% if phone_part %}<div class="muted small">Phone: {{ phone_part }}</div>{% endif %}
+        {% if mobile_part %}<div class="muted small">Mobile: {{ mobile_part }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+
+
+</div>
+
+<!-- FLEX (balancers) — Achievements + each Additional item as its own titled section -->
+<div id="flex-source" style="display:none">
+  {% if d.achievements and d.achievements|length>0 %}
+  <section class="flex-section" data-title="Achievements" data-split=".flex-unit">
+    <div class="flex-unit r-card">
+      <ul class="bullets">
+        {% for a in d.achievements %}{% if a %}<li>{{ a }}</li>{% endif %}{% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+  {# SPORTS & EXTRACURRICULARS — try common keys from your form #}
+  {% set sports_list = d.sports or d.extracurriculars or d.sports_activities or d.sports_and_activities %}
+  {% if sports_list and sports_list|length > 0 %}
+  <section class="flex-section" data-title="Sports & Activities" data-split=".flex-unit">
+    <div class="flex-unit r-card">
+      <ul class="bullets">
+        {% for s in sports_list %}{% if s %}<li>{{ s }}</li>{% endif %}{% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+
+
+  {% if d.extras and d.extras|length>0 %}
+    {# Each extra becomes its own section with the form's title (e.g., "Volunteer") #}
+    {% for ex in d.extras %}
+      {% if ex.name or ex.description %}
+      <section class="flex-section" data-title="{{ ex.name or 'Additional' }}" data-split=".flex-unit">
+        <div class="flex-unit r-card">
+          {% if ex.description %}<div class="edu-meta">{{ ex.description|replace('\n','<br>')|safe }}</div>{% endif %}
+        </div>
+      </section>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</div>
+
+<!-- ========== GEOMETRY-BASED BALANCED PAGINATOR WITH FLEX ========== -->
+<script>
+/* Fills a page until neither side can fit next header+item.
+   RIGHT order = Profile → Work → Skills → Referees.
+   FLEX sections (Achievements, per-item Additional) feed into the shorter side. */
+(function () {
+  let running = false;
+  function runOnce(){ if (running) return; running = true; try { paginate(); } finally { running = false; } }
+
+  function paginate(){
+    const wrap = document.getElementById('pages');
+    const shell = wrap?.querySelector('.page');
+    if (!wrap || !shell){ console.warn('[Balanced] missing shell'); return; }
+
+    /* Build queues */
+    const LQ = [];
+    document.querySelectorAll('#left-source .sb-section').forEach((sec,i)=>{
+      const title = sec.dataset.title || '';
+      const items = Array.from(sec.querySelectorAll('.sb-unit'));
+      if (!items.length) return;
+      LQ.push({ side:'left', group:'L'+i, title, items, idx:0 });
+    });
+
+    const RQ = [];
+    document.querySelectorAll('#right-source .r-section').forEach((sec,i)=>{
+      const title = sec.dataset.title || '';
+      const split = sec.dataset.split || '.r-card, .work-item, .skill-chunk, .ref-item, .item';
+      const items = Array.from(sec.querySelectorAll(split));
+      if (!items.length) return;
+      RQ.push({ side:'right', group:'R'+i, title, items, idx:0 });
+    });
+    const ORDER = {'Profile':1,'Work Experience':2,'Skills':3,'Referees':4};
+
+    // --- Helpers to control Extras placement ---
+    const ORDER_MAP = {'Profile':1,'Work Experience':2,'Skills':3,'Referees':4};
+    const isFlexTitle = (title) => !ORDER_MAP[title]; // titles not in ORDER are flex extras
+    function findRefsHeader(col){
+      const hs = Array.from(col.querySelectorAll('h3.sec-title'));
+      return hs.find(h => (h.textContent||'').trim().startsWith('Referees')) || null;
+    }
+    function getHeaderByGroup(col, groupKey){
+      return col.querySelector('h3.sec-title[data-group="'+groupKey+'"]');
+    }
+    function moveHeaderAndNodeBeforeRefs(p, side, title, groupKey, node){
+      const col = getCol(p, side);
+      const refs = findRefsHeader(col);
+      if (!refs) return false;   // do NOT place if "Referees" isn't on this page yet
+
+      // ensure header exists and mark
+      ensureHeader(p, side, title, groupKey, seenEver);
+      const hdr = getHeaderByGroup(col, groupKey);
+      if (hdr && hdr !== refs) col.insertBefore(hdr, refs);
+      col.insertBefore(node, refs);
+      return true;
+    }
+
+
+    RQ.sort((a,b)=>(ORDER[a.title]||10)-(ORDER[b.title]||10));
+
+    // FLEX groups (can go left or right) — each has a unique group key
+    const FLEX = [];
+    document.querySelectorAll('#flex-source .flex-section').forEach((sec, i)=>{
+      const title = sec.dataset.title || '';
+      const split = sec.dataset.split || '.flex-unit';
+      const items = Array.from(sec.querySelectorAll(split));
+      if (!items.length) return;
+      FLEX.push({ title, items, idx:0, group: 'FLEX' + i }); // <-- unique group key
+    });
+
+
+    if (!LQ.length && !RQ.length && !FLEX.length){ console.warn('[Balanced] nothing to place'); return; }
+
+    /* Utils */
+    const pages = () => Array.from(wrap.querySelectorAll('.page'));
+    function newPage(){
+      const p = shell.cloneNode(true);
+      p.querySelector('.left').innerHTML='';
+      p.querySelector('.right').innerHTML='';
+      wrap.appendChild(p);
+      numberPages();
+      return p;
+    }
+    function numberPages(){ pages().forEach((p,i)=>{ const s=p.querySelector('.pgno'); if (s) s.textContent=String(i+1); }); }
+    const getCol = (p, side)=> side==='left'? p.querySelector('.left') : p.querySelector('.right');
+    const pageBottom = p => p.getBoundingClientRect().bottom;
+
+    function ensureHeader(p, side, title, groupKey, seenEver){
+      if (!title) return true;
+      const key = side+':'+groupKey+':'+pages().length;
+      p.__seen = p.__seen || new Set();
+      if (p.__seen.has(key)) return true;
+      const h = document.createElement('h3');
+      h.className='sec-title'; h.dataset.group = groupKey; h.dataset.title = title;
+      h.textContent = title + (seenEver.has(side+':'+groupKey) ? ' (cont.)' : '');
+      const col = getCol(p,side); col.appendChild(h);
+      const fits = h.getBoundingClientRect().bottom <= pageBottom(p) - 2;
+      if (!fits){ col.removeChild(h); return false; }
+      p.__seen.add(key); seenEver.add(side+':'+groupKey); return true;
+    }
+
+    function canFitNext(p, side, title, groupKey, node){
+      if (side === 'right' && isFlexTitle(title)) {
+        const refsOnPage = findRefsHeader(getCol(p, 'right'));
+        if (!refsOnPage) return false;
+      }
+      const col = getCol(p,side);
+      let headerAdded=false, hdr=null;
+      if (title){
+        const key = side+':'+groupKey+':'+pages().length;
+        headerAdded = !(p.__seen && p.__seen.has(key));
+        if (headerAdded){
+          hdr=document.createElement('h3'); hdr.className='sec-title'; hdr.textContent=title;
+          col.appendChild(hdr);
+          if (hdr.getBoundingClientRect().bottom > pageBottom(p)-2){ col.removeChild(hdr); return false; }
+        }
+      }
+      col.appendChild(node);
+      const ok = node.getBoundingClientRect().bottom <= pageBottom(p) - 2;
+      col.removeChild(node);
+      if (hdr) col.removeChild(hdr);
+      return ok;
+    }
+
+    function placeItem(p, side, title, groupKey, node, seenEver){
+      if (!ensureHeader(p, side, title, groupKey, seenEver)) return false;
+      const col = getCol(p,side);
+      try{ node.dataset.group = groupKey; node.dataset.title = title; if (isFlexTitle(title)) node.dataset.flex = '1'; }catch(e){}
+      if (side==='right' && isFlexTitle(title)){
+        return moveHeaderAndNodeBeforeRefs(p, side, title, groupKey, node);
+      }
+      col.appendChild(node);
+      const ok = node.getBoundingClientRect().bottom <= pageBottom(p) - 2;
+      if (!ok){
+        col.removeChild(node);
+        node.style.breakInside='auto'; node.style.pageBreakInside='auto';
+        col.appendChild(node); // force-fit oversize block
+      }
+      return true;
+    }
+    function isRefs(c){ 
+      return !!c && c.title === 'Referees'; 
+    }
+
+    function nextFrom(Q){
+      if (!Q.length) return null;
+      const g = Q[0];
+      if (g.idx >= g.items.length){ Q.shift(); return nextFrom(Q); }
+      const node = g.items[g.idx++].cloneNode(true);
+      return {title:g.title, key:g.group, node, g};
+    }
+    function nextFlex(){
+      if (!FLEX.length) return null;
+      const g = FLEX[0];
+      if (g.idx >= g.items.length){ FLEX.shift(); return nextFlex(); }
+      const node = g.items[g.idx++].cloneNode(true);
+      return { title: g.title, key: g.group, node, g }; // <-- use g.group
+    }
+
+
+    function colH(p, side){ return getCol(p,side).scrollHeight; }
+
+    function rebalanceTail(p){
+      const L=getCol(p,'left'), R=getCol(p,'right');
+      const tryMove=(from,to)=>{
+        const n=from.lastElementChild;
+        if(!n || /(^|\s)sec-title(\s|$)/.test(n.className||'')) return false;
+        if (n.dataset && n.dataset.flex === '1'){
+          if (to === getCol(p,'right')){
+            // only move if we can put it before "Referees" on this page
+            if (!findRefsHeader(getCol(p,'right'))) return false;
+            const title = n.dataset.title || 'Additional';
+            const groupKey = n.dataset.group || ('FLEX-'+Math.random().toString(36).slice(2));
+            if (!moveHeaderAndNodeBeforeRefs(p,'right', title, groupKey, n)) return false;
+            const ok = n.getBoundingClientRect().bottom <= pageBottom(p) - 2;
+            if (!ok){ from.appendChild(n); return false; }
+            return true;
+          }
+          return false;
+        }
+        to.appendChild(n);
+        const ok = n.getBoundingClientRect().bottom <= pageBottom(p) - 2;
+        if(!ok){ to.removeChild(n); from.appendChild(n); return false; }
+        return true;
+      };
+      let tries=0;
+      while(tries<4 && Math.abs(L.scrollHeight-R.scrollHeight)>16){
+        const from=L.scrollHeight>R.scrollHeight?L:R, to=from===L?R:L;
+        if(!tryMove(from,to)) break;
+        tries++;
+      }
+    }
+
+    /* Main */
+    wrap.innerHTML='';
+    const seenEver = new Set();
+    let ops=0, MAX_OPS=12000;
+
+    while (ops<MAX_OPS && (LQ.length || RQ.length || FLEX.length)){
+      const page = newPage();
+
+      // seed both sides once if available
+      const sL = nextFrom(LQ); if (sL) placeItem(page,'left', sL.title, sL.key, sL.node, seenEver);
+      const sR = nextFrom(RQ); if (sR) placeItem(page,'right', sR.title, sR.key, sR.node, seenEver);
+
+      // keep placing until nothing fits on this page
+      while (ops<MAX_OPS){
+        const shorter = colH(page,'left') <= colH(page,'right') ? 'left' : 'right';
+
+        // Try fixed queue on the shorter side
+      const cand1 = shorter==='left' ? nextFrom(LQ) : nextFrom(RQ);
+      if (cand1){
+        // Defer Referees until FLEX is empty
+        if (isRefs(cand1) && FLEX.length){ cand1.g.idx--; } // put back; try FLEX next
+        else if (canFitNext(page, shorter, cand1.title, cand1.key, cand1.node)){
+          placeItem(page, shorter, cand1.title, cand1.key, cand1.node, seenEver);
+          ops++; continue;
+        } else { cand1.g.idx--; }
+      }
+
+
+        // Try FLEX on the shorter side
+        const flex1 = nextFlex();
+        if (flex1){
+          if (canFitNext(page, shorter, flex1.title, flex1.key, flex1.node)){
+            placeItem(page, shorter, flex1.title, flex1.key, flex1.node, seenEver);
+            ops++; continue;
+          } else { flex1.g.idx--; }
+        }
+
+        // Try other side with fixed
+        const other = shorter==='left' ? 'right' : 'left';
+        const cand2 = other==='left' ? nextFrom(LQ) : nextFrom(RQ);
+        if (cand2){
+          if (isRefs(cand2) && FLEX.length){ cand2.g.idx--; }
+          else if (canFitNext(page, other, cand2.title, cand2.key, cand2.node)){
+            placeItem(page, other, cand2.title, cand2.key, cand2.node, seenEver);
+            ops++; continue;
+          } else { cand2.g.idx--; }
+        }
+
+
+        // Try other side with FLEX
+        const flex2 = nextFlex();
+        if (flex2){
+          if (canFitNext(page, other, flex2.title, flex2.key, flex2.node)){
+            placeItem(page, other, flex2.title, flex2.key, flex2.node, seenEver);
+            ops++; continue;
+          } else { flex2.g.idx--; }
+        }
+
+        // nothing fits — end page
+        break;
+      }
+
+      rebalanceTail(page);
+      if (ops>=MAX_OPS){ console.warn('[Balanced] safety cap'); break; }
+    }
+    numberPages();
+  }
+
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', runOnce, {once:true});
+  else runOnce();
+})();
+</script>
+
+</body>
+</html>

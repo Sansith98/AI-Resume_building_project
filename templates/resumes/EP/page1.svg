@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg
+  width="794" height="1123" viewBox="0 0 794 1123"
+  xmlns="http://www.w3.org/2000/svg"
+  xmlns:xlink="http://www.w3.org/1999/xlink">
+
+  <defs>
+    <!-- Gradient kept in case you ever want subtle accents elsewhere -->
+    <linearGradient id="leftGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.06"/>
+    </linearGradient>
+    <style>
+      .ink{ fill:#0f172a; }
+      .muted{ fill:#6b7280; }
+      .brand{ fill:#0ea5e9; }
+      .h6{
+        font-weight:800;
+        letter-spacing:.25px;
+        text-transform:uppercase;
+        font-size:12px;
+      }
+      .rtitle{
+        font-weight:800;
+        letter-spacing:.35px;
+        text-transform:uppercase;
+        font-size:10px;
+      }
+      .mono{
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+    </style>
+  </defs>
+
+  <!-- page background -->
+  <rect x="0" y="0" width="794" height="1123" fill="#ffffff"/>
+
+  <!-- header band (no sidebar) -->
+  <g id="header">
+    <rect x="0" y="0" width="794" height="120" fill="#0ea5e9"/>
+    <!-- Name -->
+    <text x="48" y="52"
+          font-size="28"
+          font-weight="700"
+          fill="#ffffff"
+          font-family="Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif">
+      <tspan data-bind="contact.full_name|contact.name">Your Name</tspan>
+    </text>
+    <!-- Title -->
+    <text x="48" y="78"
+          font-size="14"
+          fill="#e0f2fe"
+          font-family="Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif">
+      <tspan data-bind="contact.current_title|profile.title|profile_summary_title">Job Title</tspan>
+    </text>
+
+  </g>
+
+  <g id="content">
+    <!-- LEFT COLUMN (contact / skills / publications) -->
+    <g id="left-col" transform="translate(20,152)">
+
+      <!-- avatar -->
+      <g id="avatar" transform="translate(114,0)">
+        <defs>
+          <clipPath id="avatarClip">
+            <circle cx="0" cy="32" r="52"/>
+          </clipPath>
+        </defs>
+        <!-- circle frame -->
+        <circle cx="0" cy="32" r="56" fill="#e0f2fe"/>
+        <image
+          x="-55" y="-20" width="110" height="110"
+          clip-path="url(#avatarClip)"
+          preserveAspectRatio="xMidYMid slice"
+          data-bind="contact.avatar_data_url|contact.photo"
+          xlink:href=""/>
+      </g>
+
+      <!-- CONTACT CARD (now a clean white card, no sidebar) -->
+      <g id="contact-card" transform="translate(10,94)">
+        <rect x="-20" y="0" width="260" height="168"
+              rx="12" ry="12"
+              fill="#ffffff" stroke="#e5e7eb"
+              data-pad-bottom="6" data-gap-after="10"/>
+        <text x="-8" y="20" class="h6 brand">Contact</text>
+
+        <!-- Email -->
+        <text x="-8" y="44" font-size="11" class="muted">Email</text>
+        <text x="58" y="44" font-size="11" class="ink mono">
+          <tspan data-bind="contact.email">email@example.com</tspan>
+        </text>
+
+        <!-- Phone -->
+        <text x="-8" y="64" font-size="11" class="muted">Phone</text>
+        <text x="58" y="64" font-size="11" class="ink mono">
+          <tspan data-bind="contact.phone|contact.mobile">+94...</tspan>
+        </text>
+
+        <!-- Location -->
+        <text x="-8" y="84" font-size="11" class="muted">Location</text>
+        <text x="58" y="84" font-size="11" class="ink">
+          <tspan data-bind="contact.address_line1|contact.address|contact.location">Colombo</tspan>
+        </text>
+
+        <!-- LinkedIn -->
+        <text x="-8" y="104" font-size="11" class="muted">LinkedIn</text>
+        <text x="58" y="104" font-size="11" class="ink mono">
+          <tspan data-bind="contact.linkedin">linkedin.com/in/username</tspan>
+        </text>
+
+        <!-- Portfolio -->
+        <text x="-8" y="124" font-size="11" class="muted">Portfolio</text>
+        <text x="58" y="124" font-size="11" class="ink mono">
+          <tspan data-bind="contact.portfolio|contact.website">portfolio.site</tspan>
+        </text>
+
+        <!-- GitHub -->
+        <text x="-8" y="144" font-size="11" class="muted">GitHub</text>
+        <text x="58" y="144" font-size="11" class="ink mono">
+          <tspan data-bind="contact.github">github.com/username</tspan>
+        </text>
+      </g>
+
+      <!-- SKILLS CARD (same logic, new look) -->
+      <g id="skills-card" transform="translate(10,300)">
+        <rect x="-20" y="0" width="260" height="220"
+              rx="12" ry="12"
+              fill="#ffffff" stroke="#e5e7eb"
+              data-pad-bottom="5" data-gap-after="10"/>
+        <text x="-8" y="20" class="h6 brand">Skills</text>
+
+        <!-- One row per skill -->
+        <g data-repeat="skills_structured|skills|contact.skills"
+           data-y-start="44" data-y-gap="16">
+          <g>
+            <!-- Skill name -->
+            <text x="-8" y="0" font-size="11" class="ink">
+              <tspan data-key="name|.">Skill name</tspan>
+            </text>
+            <!-- Skill dots indicator -->
+            <g data-skill-dots="1" transform="translate(185,-3)">
+              <circle cx="0"  cy="0" r="3" fill="#e5e7eb" data-dot="1"/>
+              <circle cx="10" cy="0" r="3" fill="#e5e7eb" data-dot="2"/>
+              <circle cx="20" cy="0" r="3" fill="#e5e7eb" data-dot="3"/>
+              <circle cx="30" cy="0" r="3" fill="#e5e7eb" data-dot="4"/>
+              <circle cx="40" cy="0" r="3" fill="#e5e7eb" data-dot="5"/>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- PUBLICATIONS CARD -->
+      <g id="pubs-card" transform="translate(10,540)">
+        <rect x="-20" y="0" width="260" height="240"
+              rx="12" ry="12"
+              fill="#ffffff" stroke="#e5e7eb"
+              data-pad-bottom="5" data-gap-after="10"/>
+        <text x="-8" y="20" class="h6 brand">Publications</text>
+
+        <!-- Each publication as a block -->
+        <g data-repeat="publications" data-y-start="44" data-y-gap="80">
+          <foreignObject x="-8" y="0" width="216" height="72">
+            <div xmlns="http://www.w3.org/1999/xhtml"
+                 style="font-size:11px; line-height:1.35; color:#0f172a;">
+              <div style="font-weight:bold;" data-key="title">
+                Publication title
+              </div>
+              <div style="color:#6b7280;" data-key="venue">
+                Venue / conference
+              </div>
+              <div style="font-size:10px;" data-key="url|link">
+                https://example.com
+              </div>
+            </div>
+          </foreignObject>
+        </g>
+      </g>
+
+    </g> <!-- /left-col -->
+
+    <!-- RIGHT COLUMN (profile / experience / education) -->
+    <g id="right-col" transform="translate(314,152)">
+
+      <!-- PROFILE -->
+      <g id="profile" transform="translate(0,0)">
+        <rect x="0" y="0" width="450" height="160"
+              rx="12" ry="12"
+              fill="#ffffff" stroke="#e5e7eb"
+              data-section="profile"
+              data-pad-bottom="4" data-gap-after="10"/>
+        <text x="12" y="20" class="h6 brand">Profile</text>
+
+        <foreignObject x="12" y="44" width="426" height="100">
+          <div xmlns="http://www.w3.org/1999/xhtml"
+               style="font-size:11px; line-height:1.5; color:#0f172a;">
+            <div data-bind="profile.summary|profile|about">
+              Profile paragraph goes here. It will wrap automatically inside this region.
+            </div>
+          </div>
+        </foreignObject>
+      </g>
+
+      <!-- EXPERIENCE -->
+      <g id="experience" transform="translate(0,192)">
+        <rect x="0" y="0" width="450" height="260"
+              rx="12" ry="12"
+              fill="#ffffff" stroke="#e5e7eb"
+              data-section="experience"
+              data-pad-bottom="4" data-gap-after="10"/>
+        <text x="12" y="20" class="h6 brand">Experience</text>
+
+        <g data-repeat="work"
+           data-y-start="44" data-y-gap="52" data-line-h="14">
+          <g>
+            <!-- Job title -->
+            <text x="12" y="0" font-size="12" class="ink">
+              <tspan font-weight="bold" data-key="title">Job Title</tspan>
+            </text>
+            <!-- Company · location -->
+            <text x="12" y="14" font-size="11" class="muted">
+              <tspan data-key="company">Company</tspan>
+              <tspan xml:space="preserve"> · </tspan>
+              <tspan data-key="location">Colombo</tspan>
+            </text>
+            <!-- Dates -->
+            <text x="12" y="28" font-size="10.5" class="muted">
+              <tspan data-key="dates|period|date_range">Jun 2024 – Present</tspan>
+            </text>
+
+            <!-- Bullets -->
+            <g data-repeat="bullets|highlights"
+               data-y-start="44" data-y-gap="14" data-line-h="12">
+              <text x="18" y="0" font-size="11" class="ink">
+                <tspan>• </tspan>
+                <tspan data-key=".">Key contribution.</tspan>
+              </text>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- EDUCATION -->
+      <g id="education" transform="translate(0,470)">
+        <rect x="0" y="0" width="450" height="232"
+              rx="12" ry="12"
+              fill="#ffffff" stroke="#e5e7eb"
+              data-section="education"
+              data-pad-bottom="4" data-gap-after="0"/>
+        <text x="12" y="20" class="h6 brand">Education</text>
+
+        <g data-repeat="education"
+           data-y-start="44" data-y-gap="52" data-line-h="16">
+          <g>
+            <!-- Degree -->
+            <text x="12" y="0" font-size="12" class="ink"
+                  data-wrap="true" data-wrap-width="360">
+              <tspan font-weight="bold"
+                     data-key="degree_and_type|degree|program">
+                Degree name
+              </tspan>
+            </text>
+
+            <!-- University · location -->
+            <text x="12" y="14" font-size="11" class="muted"
+                  data-wrap="true" data-wrap-width="360">
+              <tspan data-key="university|institute|school">University</tspan>
+              <tspan xml:space="preserve"> · </tspan>
+              <tspan data-key="location">Location</tspan>
+            </text>
+
+            <!-- Period -->
+            <text x="12" y="28" font-size="10.5" class="muted"
+                  data-wrap="true" data-wrap-width="360">
+              <tspan data-key="period|date_range|dates">2018 – 2022</tspan>
+            </text>
+
+            <!-- Thesis / extra bullets -->
+            <g data-repeat="research|bullets|highlights"
+               data-y-start="44" data-y-gap="14" data-line-h="12">
+              <text x="18" y="0" font-size="11" class="ink"
+                    data-wrap="true" data-wrap-width="330">
+                <tspan>• </tspan>
+                <tspan data-key=".">Thesis or highlight line.</tspan>
+              </text>
+            </g>
+          </g>
+        </g>
+      </g>
+
+    </g> <!-- /right-col -->
+  </g> <!-- /content -->
+</svg>

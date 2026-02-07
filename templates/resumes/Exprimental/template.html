@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{{ d.contact.full_name or '' }} — Resume</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<style>
+  :root{
+    --page-w:210mm; --page-h:297mm;
+    --margin:8mm;
+    --brand:#0ea5e9;
+    --ink:#111; --muted:#666; --rule:#e5e7eb;
+    --left-w:74mm;
+    --gap:10mm;
+    --radius:12px;
+  }
+
+  /* Publications: slightly larger & easier to read */
+  .card[data-title="Publications"] ul.bul { margin: 4px 0 0; padding-left: 16px; }
+  .card[data-title="Publications"] li { 
+    font-size: 10.5pt;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .card[data-title="Publications"] strong { font-weight: 600; }
+  .card[data-title="Publications"] .muted { font-size: 9.5pt; }
+
+  *{box-sizing:border-box}
+  html,body{background:#f3f4f6;color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif;}
+  .doc{width:var(--page-w);margin:8mm auto;}
+
+  .page{
+    width:var(--page-w); height:var(--page-h);
+    background:#fff; position:relative; box-shadow:0 8px 24px rgba(0,0,0,.08);
+    overflow:hidden; margin:8mm 0;
+  }
+
+  .wrap{
+    position:absolute;
+    left:var(--margin); right:var(--margin);
+    top:var(--margin); bottom:var(--margin);
+    display:grid; grid-template-columns:var(--left-w) 1fr; gap:var(--gap);
+  }
+
+  .left{
+    position:relative;
+    padding:8mm 6mm 6mm;
+    border-radius:0 var(--radius) var(--radius) 0;
+    background:linear-gradient(180deg,rgba(14,165,233,.14),rgba(14,165,233,.06));
+    min-height:100%;
+    display:flex; flex-direction:column;
+  }
+  .left::before{
+    content:"";
+    position:absolute;
+    left:calc(-1 * var(--margin)); top:0; bottom:0;
+    width:var(--margin);
+    background:var(--brand);
+  }
+
+  .photo{display:flex;justify-content:center;margin-bottom:6mm}
+  .photo .ph{
+    width:49mm;height:49mm;border-radius:50%;
+    background:#ddd url('{{ d.contact.photo_url or "" }}') center/cover no-repeat;
+    border:3px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.15)
+  }
+  .left .name{font-size:20pt;font-weight:800;line-height:1.05}
+  .left .title{color:var(--brand);font-weight:700;margin-top:4px}
+  .stack{display:flex;flex-direction:column;gap:14px;margin-top:8mm}
+  .left .card + .card{margin-top:6px;}
+
+  .card{background:#fff;border:1px solid var(--rule);border-radius:12px;padding:10px}
+  .muted{color:var(--muted)}
+  .small{font-size:10pt}
+  .h6{font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--ink);font-size:10pt}
+
+  .contact ul{list-style:none;padding:0;margin:6px 0 0 0;display:grid;gap:6px}
+  .contact li{
+    display:grid; grid-template-columns:70px 1fr;
+    align-items:flex-start; gap:8px;
+  }
+  .contact .k{color:var(--muted)}
+  .contact .v{min-width:0; word-break:break-word; overflow-wrap:anywhere}
+  .contact .v a{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(0,0,0,.15)}
+  .contact .v a:hover{border-bottom-color:var(--brand)}
+
+  .skills-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .skill-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .skill-name{font-weight:600;flex:1;min-width:0;}
+  .dots{display:flex; gap:4px;flex:0 0 auto;white-space:nowrap;}
+  .dot.on{ background:var(--brand); }
+  .dot{width:8px; height:8px; border-radius:50%;background:#e5e7eb;display:inline-block;}
+
+  .right{display:flex;flex-direction:column;gap:4px;}  
+  .r-section{border:1px solid var(--rule);border-radius:12px;padding:8px 10px;background:#fff;}  
+  .r-section + .r-section{margin-top:4px;} 
+  .r-title{font-weight:800;text-transform:uppercase;font-size:10pt;letter-spacing:.4px;margin-bottom:6px}
+
+  .work-list,.edu-list,.list{list-style:none;margin:0;padding:0}
+  .row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .org{font-weight:700}
+  .pos{font-weight:700;color:var(--brand)}
+  .where{color:var(--muted)}
+  .period{color:var(--muted)}
+
+  /* --- UNIVERSAL BULLETS: solid and inside --- */
+  .bul,
+  ul.bul {
+    list-style-type: disc !important;
+    list-style-position: inside !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+  .bul li,
+  ul.bul li {
+    list-style-type: disc !important;
+    list-style-position: inside !important;
+    margin: 3px 0;
+    line-height: 1.3;
+  }
+
+  .edu-item .bul li{word-break:keep-all; overflow-wrap:break-word; hyphens:auto}
+  .r-section, .card, .ref-item, .cert-item, .tl-item {break-inside: avoid;page-break-inside: avoid;}
+
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:#fff}
+    .page{box-shadow:none;margin:0}
+    .doc{margin:0}
+  }
+
+  #src{display:none}
+</style>
+
+</head>
+<body>
+
+<!-- SOURCE (hidden). We build pages from these two columns -->
+<div id="src">
+  <aside id="src-left">
+    <div class="left">
+      <div class="photo">
+        <div class="ph"
+             style="background-image: url('{{ d.contact.photo or "https://via.placeholder.com/200x200?text=Photo" }}');">
+        </div>
+      </div>
+      <div class="name">{{ d.contact.full_name }}</div>
+      {% if d.contact.current_title %}<div class="title">{{ d.contact.current_title }}</div>{% endif %}
+
+      <div class="stack">
+        <!-- Contact (LEFT) -->
+        <div class="card contact">
+          <div class="h6">Contact</div>
+          <ul>
+            {% if d.contact.email %}<li><span class="k">Email</span><span class="v">{% set em = d.contact.email %}{% if '@' in em %}<a href="mailto:{{ em }}">{{ em }}</a>{% else %}{{ em }}{% endif %}</span></li>{% endif %}
+            {% if d.contact.phone %}<li><span class="k">Phone</span><span class="v"><a href="tel:{{ (d.contact.phone|string).replace(' ','') }}">{{ d.contact.phone }}</a></span></li>{% endif %}
+            {% if d.contact.address %}<li><span class="k">Address</span><span class="v">{{ d.contact.address }}</span></li>{% endif %}
+            {% if d.contact.linkedin %}<li><span class="k">LinkedIn</span><span class="v"><a href="{{ d.contact.linkedin }}">{{ d.contact.linkedin }}</a></span></li>{% endif %}
+            {% if d.contact.portfolio %}<li><span class="k">Portfolio</span><span class="v"><a href="{{ d.contact.portfolio }}">{{ d.contact.portfolio }}</a></span></li>{% endif %}
+            {% if d.contact.github %}<li><span class="k">GitHub</span><span class="v"><a href="{{ d.contact.github }}">{{ d.contact.github }}</a></span></li>{% endif %}
+          </ul>
+        </div>
+
+        {% set SS = d.skills_structured or [] %}
+        {% if (SS and SS|length>0) or (d.skills and d.skills|length>0) %}
+        <div class="card" data-title="Skills" data-split=".skill-item">
+          <div class="h6">Skills</div>
+          <div class="skills-grid">
+            {% if SS and SS|length>0 %}
+              {% for s in SS %}
+                {% set nm = s.name %}
+                {% if nm %}
+                  {% set filled = 3 %}
+                  {% if s.level5 is defined %}
+                    {% set filled = (s.level5|string)|int + 1 %}
+                  {% elif s.level100 is defined %}
+                    {% set pct = (s.level100|string)|replace('%','')|int %}
+                    {% set filled = ((pct * 5 + 99) // 100) %}
+                  {% elif s.level is defined %}
+                    {% set raw = (s.level|string).strip() %}
+                    {% if '/' in raw %}
+                      {% set filled = (raw.split('/')[0]|int) %}
+                    {% else %}
+                      {% set n0 = raw|replace('%','')|int %}
+                      {% if n0 > 5 %}
+                        {% set filled = ((n0 * 5 + 99) // 100) %}
+                      {% else %}
+                        {% set filled = n0 %}
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                  {% set filled = filled|int %}
+                  {% if filled < 0 %}{% set filled = 0 %}{% endif %}
+                  {% if filled > 5 %}{% set filled = 5 %}{% endif %}
+
+                  <div class="skill-item">
+                    <div class="skill-name">{{ nm }}</div>
+                    <div class="dots" aria-label="{{ filled }}/5" title="{{ filled }}/5">
+                      {% for i in range(0,5) %}
+                        <span class="dot {% if i < filled %}on{% endif %}"></span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% else %}
+              {% set names = d.skills if (d.skills is iterable and (d.skills is not string)) else (d.skills.splitlines() if d.skills else []) %}
+              {% for nm in names if nm %}
+                <div class="skill-item">
+                  <div class="skill-name">{{ nm }}</div>
+                  {% set filled = 3 %}
+                  <div class="dots" aria-label="{{ filled }}/5" title="{{ filled }}/5">
+                    {% for idx in [0,1,2,3,4] %}
+                      <span class="dot {% if idx < filled %}on{% endif %}"></span>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        {# --- Publications (LEFT), placed after Skills --- #}
+        {% set PUBS = d.publications if d.publications is defined else (d.pubs if d.pubs is defined else []) %}
+        {% if PUBS and PUBS|length > 0 %}
+          <div class="card" data-title="Publications" data-split=".pub-item">
+            <div class="h6">Publications</div>
+            <ul class="bul">
+              {% for p in PUBS %}
+                {% set title = p.title if p.title is defined else (p.get('title') if p.get is defined else '') %}
+                {% set venue = p.venue if p.venue is defined else (p.get('venue') if p.get is defined else '') %}
+                {% set month = p.month if p.month is defined else (p.get('month') if p.get is defined else '') %}
+                {% set year  = p.year  if p.year  is defined else (p.get('year')  if p.get is defined else '') %}
+                {% set link  = p.link  if p.link  is defined else (p.get('link')  if p.get is defined else '') %}
+
+                {% set when = '' %}
+                {% if month or year %}
+                  {% set when = month ~ ' ' ~ year if month and year else (month or year) %}
+                {% endif %}
+
+                {% if title or venue or when or link %}
+                  <li class="pub-item">
+                    {% if title %}<strong>{{ title }}</strong>{% endif %}
+                    {% if venue %} — {{ venue }}{% endif %}
+                    {% if when %} ({{ when }}){% endif %}
+                    {% if link %} · <span class="muted">{{ link }}</span>{% endif %}
+                  </li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <!-- EXTRAS (LEFT) — each extra is its own card -->
+        {% if d.extras and d.extras|length>0 %}
+          {% for ex in d.extras %}
+            {% set RAW = ex.description if ex.description is defined else (ex.items if ex.items is defined else None) %}
+            {% if RAW is string %}
+              {% set RAW = RAW.replace('\r\n','\n').replace('\r','\n').replace(';','\n') %}
+              {% set ITEMS = RAW.split('\n') %}
+            {% elif RAW is iterable and (RAW is not string) %}
+              {% set ITEMS = RAW %}
+            {% else %}
+              {% set ITEMS = [] %}
+            {% endif %}
+            <div class="card extra" data-title="{{ ex.name or 'Highlights' }}">
+              <div class="h6">{{ ex.name or 'Highlights' }}</div>
+              {% if ITEMS and ITEMS|length>0 %}
+              <ul class="bul">
+                {% for t in ITEMS %}
+                  {% set tt = t|trim %}{% if tt %}<li>{{ tt }}</li>{% endif %}
+                {% endfor %}
+              </ul>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <!-- REFEREES (LEFT) -->
+        {% if d.referees and d.referees|length>0 %}
+        <div class="card" data-title="Referees" data-split=".ref-item">
+          <div class="h6">Referees</div>
+          {% for r in d.referees %}
+            <div class="ref-item" style="margin-bottom:6px">
+              {% if r.name %}<div><strong>{{ r.name }}</strong></div>{% endif %}
+              {% if r.position %}<div class="small muted">{{ r.position }}</div>{% endif %}
+              {% if r.company %}<div class="small muted">{{ r.company }}</div>{% endif %}
+              {% if r.email %}<div class="small muted">Email: {{ r.email }}</div>{% endif %}
+              {% if r.phone %}<div class="small muted">Phone: {{ r.phone }}</div>{% endif %}
+              {% if r.mobile %}<div class="small muted">Mobile: {{ r.mobile }}</div>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <main id="src-right">
+    {% if d.profile %}
+    <section class="r-section" data-title="Profile">
+      <div class="r-title">Profile</div>
+      <div>{{ d.profile }}</div>
+    </section>
+    {% endif %}
+
+    {% if d.work and d.work|length>0 %}
+    <section class="r-section" data-title="Experience" data-split=".tl-item">
+      <div class="r-title">Experience</div>
+      <ul class="work-list">
+        {% for w in d.work %}
+        <li class="tl-item">
+          <div class="row">
+            <div>
+              {% if w.title %}<div class="pos">{{ w.title }}</div>{% endif %}
+              {% if w.company %}<div class="org">{{ w.company }}</div>{% endif %}
+              {% if w.location %}<div class="where small">{{ w.location }}</div>{% endif %}
+            </div>
+            {% if w.period %}<div class="period small">{{ w.period }}</div>{% endif %}
+          </div>
+
+          {% set B0 = w.bullets if w.bullets is defined else None %}
+          {% if B0 is string %}
+            {% set B0 = B0.replace('\r\n','\n').replace('\r','\n').replace(';','\n') %}
+            {% set B = B0.split('\n') %}
+          {% elif B0 is iterable and (B0 is not string) %}
+            {% set B = B0 %}
+          {% else %}
+            {% set B = [] %}
+          {% endif %}
+          {% if B and B|length>0 %}
+          <ul class="bul">
+            {% for b in B %}
+              {% if b %}
+                {# robust bullet cleanup for each raw bullet line "b" #}
+                {% set bb = (b|string) %}
+                {% set bb = bb|replace('\u00A0', ' ') %}
+                {% set bad_prefixes = ['•', '●', '◦', '∙', '·', '-', '–', '—'] %}
+                {% for sym in bad_prefixes %}
+                  {% if bb.startswith(sym ~ ' ') or bb.startswith(sym) %}
+                    {% set bb = bb|replace(sym ~ ' ', '')|replace(sym, '') %}
+                  {% endif %}
+                {% endfor %}
+                {% set bb = bb|trim|replace('  ', ' ') %}
+                {% if bb %}<li>{{ bb }}</li>{% endif %}
+              {% endif %}
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if d.education and d.education|length>0 %}
+    <section class="r-section" data-title="Education" data-split=".edu-item">
+      <div class="r-title">Education</div>
+      <ul class="edu-list">
+        {% for e in d.education %}
+        <li class="edu-item">
+          <div class="row">
+            <div>
+              <div class="org">
+                {% if e.type %}{{ e.type }}{% endif %}
+                {% if e.program %} — {{ e.program }}{% endif %}
+              </div>
+              {% if e.university %}<div class="where small">{{ e.university }}</div>{% endif %}
+
+              {% set bits=[] %}
+              {% if e.period %}{% set _=bits.append(e.period) %}{% endif %}
+              {% if e.grade %}{% set _=bits.append(e.grade) %}{% endif %}
+              {% if e.gpa %}{% set _=bits.append('GPA: ' ~ e.gpa) %}{% endif %}
+              {% if bits %}<div class="small muted">{{ bits|join(' • ') }}</div>{% endif %}
+
+              {% if e.thesis %}
+                <div class="small"><em>Thesis:</em> {{ e.thesis }}</div>
+              {% endif %}
+
+              {% set R0 = e.points if e.points is defined else
+                  (e.items if (e.items is defined and not (e.items is callable))
+                   else (e.research if e.research is defined else None)) %}
+              {% if R0 %}
+                {% if R0 is string %}
+                  {% set R = R0.replace('\r\n','\n').replace('\r','\n').replace(';','\n').split('\n') %}
+                {% elif R0 is iterable and (R0 is not string) %}
+                  {% set R = R0 %}
+                {% else %}
+                  {% set R = [] %}
+                {% endif %}
+                {% if R and R|length>0 %}
+                  <ul class="bul">
+                    {% for r in R %}
+                      {% set rr = (r|string)|trim %}
+                      {% if rr %}<li>{{ rr }}</li>{% endif %}
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if d.certifications and d.certifications|length>0 %}
+    <section class="r-section" data-title="Certifications" data-split=".cert-item">
+      <div class="r-title">Certifications</div>
+      <div>
+        {% for c in d.certifications %}
+          <div class="cert-item" style="margin-bottom:6px">
+            <div><strong>{{ c.name }}</strong>{% if c.issuer %} — <span class="muted">{{ c.issuer }}</span>{% endif %}</div>
+            {% set line1 = [c.issue, c.expiry]|select|join(' • ') %}{% if line1 %}<div class="small muted">{{ line1 }}</div>{% endif %}
+            {% set line2 = [c.credential_id, c.url]|select|join(' • ') %}{% if line2 %}<div class="small muted">{{ line2 }}</div>{% endif %}
+            {% if c.description %}<div class="small">{{ c.description }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if d.secondary %}
+    <section class="r-section" data-title="Secondary" data-split=".sec-block">
+      <div class="r-title">Secondary Education</div>
+      {% if d.secondary.al and d.secondary.al|length>0 %}
+        <div class="sec-block">
+          <strong>A/L {{ d.secondary.al_year or '' }}</strong>
+          <ul class="bul">
+            {% for r in d.secondary.al %}{% if r %}<li>{{ r.subject }} — {{ r.grade }}</li>{% endif %}{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      {% if d.secondary.ol and d.secondary.ol|length>0 %}
+        <div class="sec-block" style="margin-top:6px">
+          <strong>O/L {{ d.secondary.ol_year or '' }}</strong>
+          <ul class="bul">
+            {% for r in d.secondary.ol %}{% if r %}<li>{{ r.subject }} — {{ r.grade }}</li>{% endif %}{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
+  </main>
+</div>
+
+<!-- OUTPUT -->
+<div class="doc" id="doc"></div>
+
+<script>
+(function(){
+  const doc = document.getElementById('doc');
+  const srcLeft  = document.getElementById('src-left');
+  const srcRight = document.getElementById('src-right');
+
+  /* ---------- page shell (no header band) ---------- */
+  function createPage(){
+    const p = document.createElement('div'); p.className='page';
+    const wrap = document.createElement('div'); wrap.className='wrap';
+    const leftCol = document.createElement('div'); leftCol.className='left';
+    const rightCol = document.createElement('div'); rightCol.className='right';
+    p.appendChild(wrap); wrap.appendChild(leftCol); wrap.appendChild(rightCol);
+    doc.appendChild(p);
+    return {page:p, leftCol, rightCol, wrap};
+  }
+  function remainingHeight(col){
+    const wrap = col.closest('.wrap');
+    return wrap.getBoundingClientRect().bottom - col.getBoundingClientRect().bottom;
+  }
+  function pageIndexOfCol(col, pages){
+    const pageEl = col.closest('.page');
+    return pages.findIndex(pp => pp.page === pageEl);
+  }
+  function ensurePageAt(pgs, index){
+    while (pgs.length <= index) pgs.push(createPage());
+    return pgs[index];
+  }
+  function nextPageCol(col, pages, side /* 'left' | 'right' */){
+    const idx = pageIndexOfCol(col, pages);
+    const nextPg = ensurePageAt(pages, idx + 1);
+    return side === 'right' ? nextPg.rightCol : nextPg.leftCol;
+  }
+
+  function addContHeader(targetCol, title, baseNode){
+    const el = document.createElement(baseNode?.tagName?.toLowerCase() || 'section');
+    el.className = baseNode?.className || 'r-section';
+    if (baseNode){
+      Array.from(baseNode.attributes).forEach(a=>{
+        if (['data-title','data-split','data-fixed-side'].includes(a.name)) el.setAttribute(a.name, a.value);
+      });
+    }
+    const t = document.createElement('div'); t.className='r-title';
+    t.textContent = title + ' (cont.)';
+    el.appendChild(t);
+    targetCol.appendChild(el);
+    return el;
+  }
+
+  /* ---------- generic section placer ---------- */
+  function placeSection(sectionNode, col, pages){
+    const title       = sectionNode.getAttribute('data-title') || sectionNode.querySelector('.r-title')?.textContent || '';
+    const fixedSide   = sectionNode.getAttribute('data-fixed-side') || '';
+    const strictRight = sectionNode.classList.contains('strict-right');
+    const splitter    = sectionNode.getAttribute('data-split');
+    const canSplit    = !!splitter;
+
+    // try whole block
+    col.appendChild(sectionNode);
+    if (remainingHeight(col) >= 0) return { placed:true, endCol: col };
+
+    if (!canSplit){
+      col.removeChild(sectionNode);
+      const desiredSide =
+        (strictRight || fixedSide==='right') ? 'right' :
+        (fixedSide==='left') ? 'left' :
+        (col.classList.contains('right') ? 'right' : 'left');
+      const target = nextPageCol(col, pages, desiredSide);
+      target.appendChild(sectionNode);
+      return { placed:true, endCol: target };
+    }
+
+    // split by items
+    col.removeChild(sectionNode);
+    const shell = sectionNode.cloneNode(true);
+    if (splitter) shell.querySelectorAll(splitter).forEach(n=>n.remove());
+    if (!shell.querySelector('.r-title') && title){
+      const ti = document.createElement('div'); ti.className='r-title'; ti.textContent=title;
+      shell.insertBefore(ti, shell.firstChild);
+    }
+    col.appendChild(shell);
+
+    const items = sectionNode.querySelectorAll(splitter);
+    let currentBlock = shell;
+    const label = title || shell.querySelector('.r-title')?.textContent || 'Section';
+    let placedCount = 0;
+
+    items.forEach((node)=>{
+      const it = node.cloneNode(true);
+      currentBlock.appendChild(it);
+      if (remainingHeight(col) < 0){
+        currentBlock.removeChild(it);
+
+        const desiredSide =
+          (strictRight || fixedSide==='right') ? 'right' :
+          (fixedSide==='left') ? 'left' :
+          (col.classList.contains('right') ? 'right' : 'left');
+        const target = nextPageCol(col, pages, desiredSide);
+
+        currentBlock = addContHeader(target, label, sectionNode);
+        currentBlock.appendChild(it);
+        col = target;
+      } else {
+        placedCount++;
+      }
+    });
+    return { placed:true, endCol: col };
+  }
+
+  /* ---------- skills-only incremental placer (left ribbon) ---------- */
+  function placeLeftSkillsCard(card, col, pages){
+    const title = card.getAttribute('data-title') || 'Skills';
+    const splitSel = card.getAttribute('data-split') || '.skill-item';
+
+    const shell = document.createElement('div');
+    shell.className = 'card';
+    const h = document.createElement('div'); h.className='h6'; h.textContent = title;
+    shell.appendChild(h);
+    let grid = document.createElement('div'); grid.className = 'skills-grid';
+    shell.appendChild(grid);
+    col.appendChild(shell);
+
+    const items = Array.from(card.querySelectorAll(splitSel)).map(n => n.cloneNode(true));
+    let pageCol = col;
+    let placedCount = 0;
+
+    for (const it of items){
+      grid.appendChild(it);
+      const wrap = pageCol.closest('.wrap');
+      const overflow = grid.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom;
+      if (overflow > 4){
+        grid.removeChild(it);
+        pageCol = nextPageCol(pageCol, pages, 'left');
+
+        if (placedCount === 0){
+          col.removeChild(shell);
+          pageCol.appendChild(shell);
+          grid = shell.querySelector('.skills-grid');
+        } else {
+          const cont = document.createElement('div');
+          cont.className = 'card';
+          const hh = document.createElement('div'); hh.className='h6'; hh.textContent = title + ' (cont.)';
+          cont.appendChild(hh);
+          grid = document.createElement('div'); grid.className = 'skills-grid';
+          cont.appendChild(grid);
+          pageCol.appendChild(cont);
+        }
+        grid.appendChild(it);
+      } else {
+        placedCount++;
+      }
+    }
+    return { placed:true, endCol: pageCol };
+  }
+
+  /* ---------- build queues ---------- */
+  const pages = [];
+  pages.push(createPage());
+  let pR = 0, pL = 0;
+  let iR = 0, iL = 0;
+
+  // LEFT: head + stack cards
+  const leftSrc = srcLeft.querySelector('.left');
+  const leftChildren = Array.from(leftSrc.children);
+
+  const head = document.createElement('div');
+  if (leftChildren[0]) head.appendChild(leftChildren[0].cloneNode(true)); // photo
+  if (leftChildren[1]) head.appendChild(leftChildren[1].cloneNode(true)); // name
+  if (leftChildren[2] && leftChildren[2].classList.contains('title')) {
+    head.appendChild(leftChildren[2].cloneNode(true));
+  }
+
+  const stack = leftSrc.querySelector('.stack');
+  let leftStackCards = stack ? Array.from(stack.children).map(n => n.cloneNode(true)) : [];
+
+  // RIGHT: sections (clone)
+  let rightSections = Array.from(srcRight.children).map(n => n.cloneNode(true));
+
+  /* ======= APPLY MANUAL LAYOUT (from editor) if available ======= */
+  function titleOf(node){
+    return node?.getAttribute?.('data-title') ||
+           node?.querySelector?.('.r-title, .h6')?.textContent?.trim() || '';
+  }
+  function indexByTitle(arr){
+    const m = new Map();
+    arr.forEach((n,i)=>m.set(titleOf(n), i));
+    return m;
+  }
+
+  const L = window.__layout;
+  if (L && Array.isArray(L.sections) && L.sections.length){
+    const rightIdx = indexByTitle(rightSections);
+    const leftIdx  = indexByTitle(leftStackCards);
+    const newRight = [];
+    const newLeft  = [];
+
+    // pick in the order specified by layout
+    L.sections.forEach(s => {
+      const t = s.title;
+      if (s.side === 'right'){
+        if (rightIdx.has(t)) newRight.push(rightSections[rightIdx.get(t)]);
+        else if (leftIdx.has(t)) newRight.push(leftStackCards[leftIdx.get(t)]);
+      } else { // left
+        if (leftIdx.has(t)) newLeft.push(leftStackCards[leftIdx.get(t)]);
+        else if (rightIdx.has(t)) newLeft.push(rightSections[rightIdx.get(t)]);
+      }
+    });
+
+    // Add any leftover cards not referenced by layout (preserve originals)
+    const seen = new Set(L.sections.map(s=>s.title));
+    rightSections.forEach(n => { if (!seen.has(titleOf(n))) newRight.push(n); });
+    leftStackCards.forEach(n  => { if (!seen.has(titleOf(n))) newLeft.push(n); });
+
+    // finalize queues
+    rightSections   = newRight;
+    leftStackCards  = newLeft;
+
+    // mark fixed side if asked
+    L.sections.forEach(s => {
+      const all = [...rightSections, ...leftStackCards];
+      const node = all.find(n => titleOf(n) === s.title);
+      if (node && s.fixed) node.setAttribute('data-fixed-side', s.side);
+    });
+  }
+  /* ======= /APPLY MANUAL LAYOUT ======= */
+
+  /* --- Balance heuristic (CT1-style lite), only if no manual layout --- */
+  if (!(L && L.manual)){
+    const isReferees = (n) => (n.getAttribute && n.getAttribute('data-title') === 'Referees');
+    const isExtra = (n) => (n.classList && n.classList.contains('extra'));
+
+    const fixedLeft = [];
+    const flexLeft = [];
+
+    for (const card of leftStackCards) {
+      if (isExtra(card) || isReferees(card)) flexLeft.push(card);
+      else fixedLeft.push(card);
+    }
+
+    const estimate = (node) => (node.textContent || '').replace(/\s+/g,' ').length;
+    let leftWeight  = estimate(head) + fixedLeft.reduce((a,n)=>a+estimate(n),0);
+    let rightWeight = rightSections.reduce((a,n)=>a+estimate(n),0);
+
+    const threshold = 0.9;
+    const orderedFlex = [
+      ...flexLeft.filter(isExtra),
+      ...flexLeft.filter(isReferees)
+    ];
+
+    const keepOnLeft = [];
+    for (const node of orderedFlex) {
+      const w = estimate(node);
+      if (rightWeight < leftWeight * threshold) {
+        rightSections.push(node);
+        rightWeight += w;
+      } else {
+        keepOnLeft.push(node);
+        leftWeight += w;
+      }
+    }
+
+    leftStackCards = [...fixedLeft, ...keepOnLeft];
+  }
+
+  // Final left queue = head + left stack
+  const leftCards = [head, ...leftStackCards];
+
+  /* ---------- paginate ---------- */
+  while (iR < rightSections.length || iL < leftCards.length){
+    // RIGHT
+    if (iR < rightSections.length){
+      const sec = rightSections[iR];
+      const pgR = ensurePageAt(pages, pR);
+      const res = placeSection(sec, pgR.rightCol, pages);
+      if (!res.placed){
+        pR += 1;
+        ensurePageAt(pages, pR).rightCol.appendChild(sec);
+      } else if (res.endCol){
+        const endPageEl = res.endCol.closest('.page');
+        const idx = pages.findIndex(pp => pp.page === endPageEl);
+        if (idx >= 0) pR = idx;
+      }
+      iR++;
+    }
+
+    // LEFT
+    if (iL < leftCards.length){
+      const card = leftCards[iL];
+      const isSkills = card.getAttribute && card.getAttribute('data-title') === 'Skills';
+      const pgL = ensurePageAt(pages, pL);
+      const res = isSkills
+        ? placeLeftSkillsCard(card, pgL.leftCol, pages)
+        : placeSection(card, pgL.leftCol, pages);
+
+      if (!res.placed){
+        pL += 1;
+        ensurePageAt(pages, pL).leftCol.appendChild(card);
+      } else if (res.endCol){
+        const endPageEl = res.endCol.closest('.page');
+        const idx = pages.findIndex(pp => pp.page === endPageEl);
+        if (idx >= 0) pL = idx;
+      }
+      iL++;
+    }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+{
+  "name": "Exprimental JSON Layout",
+  "slug": "exprimental-json",
+  "version": 2,
+  "pageSize": {
+    "width": 794,
+    "height": 1123
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "elements": [
+        {
+          "id": "contact_photo",
+          "type": "image",
+          "bind": "photo|contact.photo|contact.avatar_data_url|avatar_data_url",
+          "page": 1,
+          "x": 63,
+          "y": 29,
+          "width": 200,
+          "height": 200,
+          "style": {
+            "borderWidth": 3,
+            "borderColor": "#0ea5e9",
+            "borderStyle": "solid"
+          },
+          "options": {
+            "kind": "photo",
+            "photoFrame": {
+              "shape": "round",
+              "radius": 32
+            }
+          }
+        }
+        ,
+        {
+            "id":"bg_rect",
+            "type":"shape",
+            "page":1,
+            "x":0,"y":-2,"width":356,"height":1126,
+            "style":{"fill":"#0ea5e9","opacity":0.55,"radius":0},
+            "options":{"shape":"rect","z":"back","locked":true}
+          },
+
+        {
+          "id": "full_name",
+          "type": "text",
+          "bind": "contact.full_name",
+          "page": 1,
+          "x": 51,
+          "y": 260,
+          "width": 300,
+          "height": 28,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 20,
+            "fontWeight": 800,
+            "color": "#0f172a",
+            "align": "left"
+          },
+          "options": {
+            "wrap": false,
+            "maxLines": 1
+          }
+        },
+        {
+          "id": "current_title",
+          "type": "text",
+          "bind": "contact.current_title",
+          "page": 1,
+          "x": 51,
+          "y": 289,
+          "width": 300,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 600,
+            "color": "#0ea5e9",
+            "align": "left"
+          },
+          "options": {
+            "wrap": false,
+            "maxLines": 1
+          }
+        },
+        {
+          "id": "icon_email",
+          "type": "image",
+          "src": "/templates/SVG/email.svg",
+          "page": 1,
+          "x": 54,
+          "y": 337,
+          "width": 14,
+          "height": 14
+        },
+        {
+          "id": "contact_email",
+          "type": "text",
+          "bind": "contact.email",
+          "page": 1,
+          "x": 72,
+          "y": 330,
+          "width": 260,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "color": "#111827"
+          },
+          "options": { "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "icon_phone",
+          "type": "image",
+          "src": "/templates/SVG/phone.svg",
+          "page": 1,
+          "x": 54,
+          "y": 357,
+          "width": 14,
+          "height": 14
+        },
+        {
+          "id": "contact_phone",
+          "type": "text",
+          "bind": "contact.phone",
+          "page": 1,
+          "x": 72,
+          "y": 350,
+          "width": 260,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "color": "#111827"
+          },
+          "options": { "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "icon_location",
+          "type": "image",
+          "src": "/templates/SVG/location.svg",
+          "page": 1,
+          "x": 54,
+          "y": 377,
+          "width": 14,
+          "height": 14
+        },
+        {
+          "id": "contact_address",
+          "type": "text",
+          "bind": "contact.address",
+          "page": 1,
+          "x": 72,
+          "y": 370,
+          "width": 260,
+          "height": 34,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "color": "#111827"
+          },
+          "options": { "wrap": true, "maxLines": 2 }
+        },
+        {
+          "id": "icon_linkedin",
+          "type": "image",
+          "src": "/templates/SVG/linkedin.svg",
+          "page": 1,
+          "x": 54,
+          "y": 411,
+          "width": 14,
+          "height": 14
+        },
+        {
+          "id": "contact_linkedin",
+          "type": "text",
+          "bind": "contact.linkedin",
+          "page": 1,
+          "x": 72,
+          "y": 404,
+          "width": 260,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "color": "#111827"
+          },
+          "options": { "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "icon_portfolio",
+          "type": "image",
+          "src": "/templates/SVG/portfolio.svg",
+          "page": 1,
+          "x": 54,
+          "y": 430,
+          "width": 14,
+          "height": 14
+        },
+        {
+          "id": "contact_portfolio",
+          "type": "text",
+          "bind": "contact.portfolio",
+          "page": 1,
+          "x": 72,
+          "y": 424,
+          "width": 260,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "color": "#111827"
+          },
+          "options": { "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "icon_github",
+          "type": "image",
+          "src": "/templates/SVG/github.svg",
+          "page": 1,
+          "x": 54,
+          "y": 451,
+          "width": 14,
+          "height": 14
+        },
+        {
+          "id": "contact_github",
+          "type": "text",
+          "bind": "contact.github",
+          "page": 1,
+          "x": 72,
+          "y": 444,
+          "width": 260,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "color": "#111827"
+          },
+          "options": { "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "profile_heading",
+          "type": "text",
+          "bind": null,
+          "page": 1,
+          "x": 360,
+          "y": 72,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": {
+            "staticText": "PROFILE",
+            "wrap": false,
+            "maxLines": 1
+          }
+        },
+        {
+          "id": "profile_body",
+          "type": "text",
+          "bind": "profile",
+          "page": 1,
+          "x": 360,
+          "y": 92,
+          "width": 360,
+          "height": 120,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": {
+            "wrap": true,
+            "maxLines": 7
+          }
+        },
+
+
+        {
+          "id": "skills_title",
+          "type": "text",
+          "bind": null,
+          "page": 1,
+          "x": 360,
+          "y": 235,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": {
+            "staticText": "SKILLS",
+            "wrap": false,
+            "maxLines": 1
+          }
+        },
+
+
+        {
+          "id": "skills_names",
+          "type": "text",
+          "bind": "skillsText|skills",
+          "page": 1,
+          "x": 360,
+          "y": 260,
+          "width": 250,
+          "height": 140,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": {
+            "wrap": true,
+            "maxLines": 9
+          }
+        },
+
+        {
+          "id": "skills_dots",
+          "type": "text",
+          "bind": "skillsDots",
+          "page": 1,
+          "x": 569,
+          "y": 260,
+          "width": 100,
+          "height": 140,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#0ea5e9",
+            "align": "right",
+            "lineHeight": 1.4
+          },
+          "options": {
+            "wrap": true,
+            "maxLines": 9,
+            "html": true,
+            "indicator": {
+              "mode": "bars",
+              "dots": { "scale": 1.0, "vGap": 3, "hGap": 4 },
+              "bars": { "scale": 1.0, "scale2": 1.5, "vGap": 3 }
+            }
+          }
+        },
+
+        {
+          "id": "education_heading",
+          "type": "text",
+          "bind": null,
+          "page": 2,
+          "x": 23,
+          "y": 615,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": { "staticText": "EDUCATION", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "education_block",
+          "type": "text",
+          "bind": "educationText",
+          "page": 2,
+          "x": 17,
+          "y": 638,
+          "width": 334,
+          "height": 439,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 24 }
+        },
+
+        {
+          "id": "experience_heading",
+          "type": "text",
+          "bind": null,
+          "page": 1,
+          "x": 360,
+          "y": 620,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": {
+            "staticText": "EXPERIENCE",
+            "wrap": false,
+            "maxLines": 1
+          }
+        },
+        {
+          "id": "experience_block",
+          "type": "text",
+          "bind": "experienceText",
+          "page": 1,
+          "x": 360,
+          "y": 640,
+          "width": 360,
+          "height": 160,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": {
+            "wrap": true,
+            "maxLines": 10
+          }
+        }
+      ]
+    },
+
+    {
+      "id": "page-2",
+      "elements": [
+
+       {
+            "id":"bg_rect",
+            "type":"shape",
+            "page":2,
+            "x":0,"y":-2,"width":356,"height":1126,
+            "style":{"fill":"#0ea5e9","opacity":0.55,"radius":0},
+            "options":{"shape":"rect","z":"back","locked":true}
+          },
+        {
+          "id": "publications_heading",
+          "type": "text",
+          "bind": null,
+          "page": 2,
+          "x": 30,
+          "y": 48,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": { "staticText": "PUBLICATIONS", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "publications_block",
+          "type": "text",
+          "bind": "publicationsText",
+          "page": 2,
+          "x": 30,
+          "y": 73,
+          "width": 334,
+          "height": 149,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 9 }
+        },
+
+        {
+          "id": "certifications_heading",
+          "type": "text",
+          "page": 2,
+          "x": 397,
+          "y": 48,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left"
+          },
+          "options": { "staticText": "CERTIFICATIONS", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "certifications_block",
+          "type": "text",
+          "bind": "certificationsText",
+          "page": 2,
+          "x": 402,
+          "y": 73,
+          "width": 302,
+          "height": 183,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 10 }
+        },
+
+        {
+          "id": "sports_title",
+          "type": "text",
+          "page": 2,
+          "x": 402,
+          "y": 279,
+          "width": 300,
+          "height": 22,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": { "staticText": "SPORTS & EXTRACURRICULAR", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "sports_text",
+          "type": "text",
+          "bind": "sports",
+          "page": 2,
+          "x": 402,
+          "y": 304,
+          "width": 300,
+          "height": 140,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 9, "bullets": true }
+        },
+
+        {
+          "id": "achievements_title",
+          "type": "text",
+          "page": 2,
+          "x": 402,
+          "y": 419,
+          "width": 300,
+          "height": 22,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": { "staticText": "ACHIEVEMENTS & AWARDS", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "achievements_text",
+          "type": "text",
+          "bind": "achievements",
+          "page": 2,
+          "x": 402,
+          "y": 444,
+          "width": 300,
+          "height": 140,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 9, "bullets": true }
+        },
+
+        {
+          "id": "secondary_heading",
+          "type": "text",
+          "bind": null,
+          "page": 2,
+          "x": 30,
+          "y": 279,
+          "width": 300,
+          "height": 22,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": { "staticText": "SECONDARY EDUCATION", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "secondary_block",
+          "type": "text",
+          "bind": "secondaryText",
+          "page": 2,
+          "x": 30,
+          "y": 304,
+          "width": 262,
+          "height": 303,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 9 }
+        },
+
+
+
+        {
+          "id": "extras_block",
+          "type": "text",
+          "bind": "extrasText",
+          "page": 2,
+          "x": 30,
+          "y": 621,
+          "width": 320,
+          "height": 133,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": {
+                "wrap": true,
+                "maxLines": 8,
+                "html": true,
+                "extrasTitleCase": "upper",
+                "extrasTitleColor": "#0ea5e9"
+              }
+
+        },
+
+        {
+          "id": "referees_heading",
+          "type": "text",
+          "bind": null,
+          "page": 2,
+          "x": 402,
+          "y": 607,
+          "width": 200,
+          "height": 20,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 12,
+            "fontWeight": 800,
+            "color": "#0ea5e9",
+            "align": "left",
+            "letterSpacing": 0.25
+          },
+          "options": { "staticText": "REFEREES", "wrap": false, "maxLines": 1 }
+        },
+        {
+          "id": "referees_block",
+          "type": "text",
+          "bind": "refereesText",
+          "page": 2,
+          "x": 402,
+          "y": 632,
+          "width": 324,
+          "height": 180,
+          "style": {
+            "fontFamily": "Inter, system-ui, sans-serif",
+            "fontSize": 11,
+            "fontWeight": 400,
+            "color": "#111827",
+            "align": "left",
+            "lineHeight": 1.4
+          },
+          "options": { "wrap": true, "maxLines": 11 }
+        }
+      ]
+    }
+  ]
+}

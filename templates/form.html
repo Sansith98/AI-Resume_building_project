@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Resume Builder - Fill Details</title>
+
+<style>
+  :root{
+    --brand:#2563eb;            /* indigo-600 */
+    --brand-strong:#1e40af;     /* indigo-800 */
+    --ok:#28a745;
+    --ok-strong:#1e8a38;
+    --danger:#ff3b30;
+    --danger-strong:#d13028;
+    --ink:#111827;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --bg:#f3f4f6;
+    --card:#fff;
+    --chip:#eef2ff;
+  }
+
+  html,body{ height:100%; }
+  body {
+    margin:0;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--bg);
+    padding: 20px 20px 110px;
+    text-align:center;
+    color: var(--ink);
+  }
+
+  /* Logo */
+  #logo { position: fixed; top: 20px; left: 20px; z-index: 900; }
+  #logo img { width: 80px; height: auto; }
+  @media (max-width: 600px) { #logo { display: none; } }
+
+  /* Card */
+  form {
+    max-width: 1100px;
+    margin: 60px auto;
+    background: var(--card);
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+    text-align: left;
+  }
+
+  /* Layout */
+  .form-row { display:flex; gap:20px; margin-bottom:30px; flex-wrap:wrap; }
+  .form-section { flex: 1 1 48%; min-width: 320px; box-sizing: border-box; }
+  @media (max-width: 700px) { .form-row { flex-direction: column; } .form-section { flex:1 1 100%; min-width:auto; } }
+
+  /* Headings */
+  h1 { margin: 20px 0 10px; font-size: 26px; }
+  h2 { margin-top: 0; font-weight: 700; border-bottom: 2px solid var(--brand); padding-bottom: 6px; margin-bottom: 15px; display:flex; align-items:center; gap:8px; }
+  h2 .count { background: var(--chip); color: var(--brand-strong); border-radius: 8px; padding: 2px 8px; font-size:.9rem; }
+  h3 { margin: 0 0 8px; }
+
+  /* Inputs */
+  label { display:block; margin-bottom:6px; font-weight:600; }
+  input, textarea, select { width:100%; padding:10px 12px; margin-bottom:15px; border-radius:8px; border:1px solid #d1d5db; font-size:1rem; box-sizing:border-box; }
+  textarea{ resize: vertical; }
+
+  /* Buttons */
+  button, input[type="button"] {
+    background-color: var(--brand);
+    color: white;
+    border: none;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 5px;
+  }
+  button:hover, input[type="button"]:hover { background-color: var(--brand-strong); }
+  .remove-btn { background: var(--danger); }
+  .remove-btn:hover { background: var(--danger-strong); }
+  .ghost-btn { background: #fff; color: var(--brand); border:1px solid var(--brand); }
+  .ghost-btn:hover { background: #eef2ff; }
+
+  /* Helpers */
+  .muted { color: var(--muted); font-size: .9rem; margin-top: -8px; margin-bottom: 12px; }
+  .help { font-size:.9rem; color:var(--muted); margin-top:-10px; margin-bottom:12px; }
+  .chip { display:inline-block; background: var(--chip); color: var(--brand-strong); padding: 2px 8px; border-radius: 999px; font-size:.85rem; }
+  .badge{display:inline-block;background:#eef6ff;border:1px solid #cfe3ff;color:#174e7a;padding:4px 8px;border-radius:999px;font-size:12px;margin-left:8px}
+  .cre-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-8px 0 10px}
+
+  /* Blocks */
+  .edu-block, .extra-entry { border:1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; background:#fafafa; position:relative; }
+  .edu-inline { display:flex; gap:10px; }
+  .edu-inline > * { flex:1; }
+  .edu-actions { display:flex; gap:10px; }
+  .drag-handle { position:absolute; right: 12px; top: 12px; opacity:.55; font-size:18px; cursor:grab; user-select:none; }
+  .row { display:flex; gap:10px; }
+  .row > * { flex:1; }
+
+  dialog { border: none; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 20px; width: min(680px, 92vw); }
+  dialog::backdrop{ background: rgba(0,0,0,.4); }
+  .dialog-actions { display:flex; gap:10px; justify-content:flex-end; margin-top: 12px; }
+
+  /* Toggle pills */
+  .pill-row{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 6px}
+  .toggle{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+  .toggle input.visually-hidden{position:absolute;opacity:0;pointer-events:none}
+  .toggle .switch{position:relative;width:46px;height:26px;background:#dde7ff;border-radius:999px;box-shadow:inset 0 0 0 1px #c7d7ff;transition:.25s}
+  .toggle .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.25s}
+  .toggle input:checked + .switch{background:var(--brand)}
+  .toggle input:checked + .switch::after{transform:translateX(20px)}
+  .toggle .label{background:#eef6ff;border:1px solid #d8e7ff;color:#174e7a;padding:8px 12px;border-radius:999px;font-weight:600}
+
+  /* Read-only template display */
+  .readonly-pill {
+    background:#f9fafb;
+    border:1px dashed #cbd5e1;
+    color:#334155;
+    padding:10px 12px;
+    border-radius:10px;
+    font-weight:600;
+  }
+
+  /* Subject/grade rows (O/L & A/L) */
+  .subject-result-row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-bottom:10px;
+    flex-wrap:nowrap;
+  }
+  .subject-result-row input[type="text"]{
+    flex:1 1 0;     /* grow to fill, but allow shrinking */
+    min-width:0;    /* IMPORTANT: allow shrinking inside the column */
+    padding:12px 14px;
+    font-size:1rem;
+    margin-bottom:0;
+  }
+  .subject-result-row select{
+    flex:0 0 140px; /* fixed grade column */
+    min-width:0;
+    padding:11px 12px;
+    font-size:1rem;
+    margin-bottom:0;
+  }
+  .subject-result-row .remove-btn{
+    flex:0 0 110px; /* keep button inside the column */
+    width:auto;
+    padding:10px 14px;
+    margin:0;
+    white-space:nowrap;
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+    /* ===== Content Mode (above Creativity) ===== */
+  .content-mode{
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    margin-bottom: 10px; /* space before Creativity */
+  }
+
+  .content-mode-option{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: #f5f6f8;
+    color: #333;
+    transition: background .15s ease, box-shadow .15s ease;
+
+    white-space: nowrap;
+    width: fit-content;
+
+    line-height: 1;          /* ✅ fixes text vertical alignment */
+  }
+
+
+
+  .content-mode-option input{
+    accent-color: #8b3fd1;
+    cursor: pointer;
+
+    margin: 0;              /* remove default offset */
+    transform: translateY(1px); /* fine vertical alignment */
+  }
+
+
+  .content-mode-option:hover{
+    background: #eceef3;
+  }
+
+  .content-mode-option input:checked + span{
+    font-weight: 600;
+  }
+  /* ===== Disabled Job Target (Only enabled for AI Enhanced + Job-specific) ===== */
+  /* ===== Disabled Job Target ===== */
+  .job-target-disabled{
+    opacity: 0.45;
+    filter: grayscale(1);
+    /* NOTE: do NOT block pointer events.
+       We control field usability via .disabled in JS so whyFit can remain active. */
+  }
+
+
+  /* When Original Content is selected, WhyFit remains editable and should not look disabled */
+  .job-target-disabled .keep-active{
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  /* Optional: also make the textarea itself look fully active */
+  .job-target-disabled .keep-active textarea,
+  .job-target-disabled .keep-active input{
+    background: #fff !important;
+    color: inherit !important;
+  }
+
+
+
+
+  /* ===== Resume Targeting (below Content Mode) ===== */
+  .resume-target{
+    margin-bottom: 10px; /* space before Creativity section */
+  }
+
+  .resume-target-label{
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+    margin: 0 0 6px 2px;
+  }
+
+  .resume-target-options{
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap; /* safe on small screens */
+  }
+
+
+  @media (max-width: 560px){
+    .subject-result-row{ flex-wrap:wrap; }
+    .subject-result-row input[type="text"]{ flex:1 1 100%; min-width:100%; }
+    .subject-result-row select{ flex:1 1 48%; }
+    .subject-result-row .remove-btn{ flex:1 1 48%; text-align:center; }
+  }
+
+  /* ==== Skills row: prevent overlap, keep columns stable ==== */
+  #skills-section #skills-list .skill-row{
+    display:grid !important;                       /* beat any inherited flex */
+    grid-template-columns: minmax(220px,360px)     /* name  */
+                          minmax(280px,1fr)        /* slider */
+                          132px                    /* badge */
+                          116px;                   /* remove */
+    align-items:center;
+    gap:.75rem;
+  }
+
+  #skills-section .skill-name{
+    width:100%;
+    padding:.5rem .6rem;
+    border:1px solid #cbd5e1;
+    border-radius:.5rem;
+    font-size:1rem;
+  }
+
+  #skills-section .skill-level{
+    display:block;
+    width:100%;
+    height:12px;
+    border-radius:999px;
+    background:#e5e7eb;
+    outline:none;
+    cursor:pointer;
+  }
+
+  /* filled track (webkit) */
+  #skills-section .skill-level::-webkit-slider-runnable-track{
+    height:12px; border-radius:999px;
+    background: linear-gradient(to right, #3b82f6 0 var(--pct,50)%,
+                                          #e5e7eb var(--pct,50)% 100%);
+  }
+  #skills-section .skill-level::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:18px; height:18px; border-radius:50%;
+    background:#0f172a; border:3px solid #fff;
+    box-shadow:0 1px 2px rgba(0,0,0,.2), 0 0 0 3px rgba(59,130,246,.25);
+    margin-top:-3px; cursor:pointer;
+    transition: box-shadow .12s ease, transform .12s ease;
+  }
+
+  /* firefox */
+  #skills-section .skill-level::-moz-range-track{
+    height:12px; border-radius:999px; background:#e5e7eb;
+  }
+  #skills-section .skill-level::-moz-range-progress{
+    height:12px; border-radius:999px; background:#3b82f6;
+  }
+  #skills-section .skill-level::-moz-range-thumb{
+    width:18px; height:18px; border-radius:50%;
+    background:#0f172a; border:3px solid #fff;
+    box-shadow:0 1px 2px rgba(0,0,0,.2), 0 0 0 3px rgba(59,130,246,.25);
+    cursor:pointer;
+  }
+
+  /* keep badge & button from shrinking (no wobble, no overlap) */
+  #skills-section .skill-level-badge{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:132px; min-width:132px;
+    padding:.25rem .5rem;
+    border:1px solid #cbd5e1; border-radius:.4rem;
+    font-size:.9rem; white-space:nowrap;
+    font-variant-numeric: tabular-nums;
+    flex-shrink:0;
+  }
+  #skills-section .remove-btn{
+    width:116px; min-width:116px;
+    padding:.5rem .8rem;
+    background:#2563eb; color:#fff; border:none; border-radius:.5rem;
+    white-space:nowrap; cursor:pointer; flex-shrink:0;
+  }
+
+  /* responsive: stack badge below on smaller screens */
+  @media (max-width: 900px){
+    #skills-section #skills-list .skill-row{
+      grid-template-columns: 1fr 1fr auto;   /* name | slider | remove */
+    }
+    #skills-section .skill-level-badge{
+      grid-column:1 / -2; width:auto; min-width:0; margin-top:.15rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="logo">
+  <img src="/static/pngwing.png" alt="Logo" />
+</div>
+
+<h1>Fill Your Details — <span class="muted">Template:</span>
+  <span id="templateLabel">{{ (initial_template.name if initial_template else "—") }}</span>
+</h1>
+
+<form id="details-form" autocomplete="on" novalidate>
+
+  <!-- Template Readout + Slider -->
+  <div class="form-row" style="margin-bottom: 22px;">
+    <div class="form-section" style="max-width: 420px;">
+      <label>Selected Template</label>
+      <div id="selectedTemplateName" class="readonly-pill">
+        {{ (initial_template.name if initial_template else "—") }}
+      </div>
+      <!-- Real select kept for JS value, but hidden so users can’t change here -->
+      <select id="templateSelect" disabled style="display:none;">
+        <option value="{{ (initial_template.slug if initial_template else '') }}">
+          {{ (initial_template.name if initial_template else "—") }}
+        </option>
+      </select>
+    </div>
+
+    <div class="form-section" style="max-width: 420px;">
+      <!-- Content Mode (Original vs AI Enhanced) -->
+      <div class="content-mode">
+        <label class="content-mode-option">
+          <input type="radio" name="contentMode" value="original" checked>
+          <span>Original Content</span>
+        </label>
+
+        <label class="content-mode-option">
+          <input type="radio" name="contentMode" value="ai">
+          <span>AI Enhanced</span>
+        </label>
+      </div>
+      <!-- Resume Targeting (General vs Job-Specific) -->
+      <div class="resume-target">
+        <div class="resume-target-label">Targeting</div>
+
+        <div class="resume-target-options">
+          <label class="content-mode-option">
+            <input type="radio" name="resumeTarget" value="general" checked>
+            <span>General resume</span>
+          </label>
+
+          <label class="content-mode-option">
+            <input type="radio" name="resumeTarget" value="job">
+            <span>Job-specific resume</span>
+          </label>
+        </div>
+      </div>
+
+
+      <label for="creativity">Creativity <span id="creativityBadge" class="badge">Balanced (50)</span></label>
+      <input type="range" id="creativity" min="0" max="100" step="1" value="50" />
+      <div class="cre-labels"><span>Conservative</span><span>Balanced</span><span>Bold</span></div>
+      <div class="pill-row" style="margin-top:10px;">
+        <label class="toggle" title="Shorter, tighter sentences">
+          <input type="checkbox" id="tone_crisp" class="visually-hidden" checked>
+          <span class="switch" aria-hidden="true"></span>
+          <span class="label">Concise tone</span>
+        </label>
+      </div>
+      <div class="muted">0 = almost no change • 50 = moderate rewrite • 100 = strongest rewrite.</div>
+      <div class="muted" id="derivedHint" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- Job Target -->
+  <div class="form-row" id="job-target-row" style="margin-bottom: 40px;">
+    <div class="form-section" style="flex: 1 1 100%;">
+      <h2>Job Applying For</h2>
+
+      <label for="jobTitle">Job Title <span class="chip">required</span></label>
+      <input type="text" id="jobTitle" name="jobTitle" required placeholder="Marketing Manager / Software Engineer / Data Analyst" />
+
+      <label for="jobDescription">Job Description <span class="chip">required • 50–180 words</span></label>
+      <textarea id="jobDescription" name="jobDescription" rows="4" required
+      placeholder="Paste the full job description here (responsibilities + requirements)."></textarea>
+
+      <div class="keep-active">
+        <label for="whyFit">Why You Fit This Job <span class="chip">optional • 50–180 words</span></label>
+        <textarea id="whyFit" name="whyFit" rows="4"
+          placeholder="Write 2–4 sentences explaining why you match this role (skills + proof + impact)."></textarea>
+      </div>
+
+
+    </div>
+  </div>
+
+  <!-- Basic + University -->
+  <div class="form-row">
+    <div class="form-section" id="basic-info-section">
+      <h2>Basic Information</h2>
+
+      <div class="help">Your photo is optional and never sent to OpenAI.</div>
+
+      <img id="photoPreview" alt="Photo preview" style="width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid #ddd; display:none; margin-bottom:10px;" />
+      <label for="photo">Photo (optional, JPG/PNG)</label>
+      <input type="file" id="photo" name="photo" accept="image/*" />
+
+      <label for="fullName">Full Name <span class="chip">required</span></label>
+      <input type="text" id="fullName" name="fullName" placeholder="John Doe" required />
+
+      <label for="email">Email <span class="chip">required</span></label>
+      <input type="email" id="email" name="email" placeholder="john@example.com" required />
+
+      <label for="phone">Phone Number <span class="chip">required</span></label>
+      <input type="tel" id="phone" name="phone" placeholder="+1234567890" required />
+
+      <label for="address">Address</label>
+      <input type="text" id="address" name="address" placeholder="123 Main St, City" />
+
+      <label for="linkedin">LinkedIn URL</label>
+      <input type="url" id="linkedin" name="linkedin" placeholder="https://www.linkedin.com/in/username" />
+
+      <label for="portfolio">Portfolio / Website</label>
+      <input type="url" id="portfolio" name="portfolio" placeholder="https://your-website.com" />
+
+      <label for="github">GitHub (optional)</label>
+      <input type="url" id="github" name="github" placeholder="https://github.com/username" />
+    </div>
+
+    <div class="form-section" id="university-section">
+      <h2>University Education</h2>
+      <div id="university-education-container"></div>
+      <input type="button" value="+ Add University Education" onclick="addEducation()" />
+      <p class="muted">Selecting <strong>Present</strong> in “To → Year” hides the “To → Month”.</p>
+    </div>
+  </div>
+
+  <!-- Schools (full width) -->
+  <div class="form-row">
+    <div class="form-section" id="school-section" style="flex:1 1 100%;">
+      <h2>Schools Attended</h2>
+      <div id="school-container"></div>
+      <input type="button" value="+ Add School" onclick="addSchool()" />
+    </div>
+  </div>
+
+  <!-- Sports + Achievements -->
+  <div class="form-row">
+    <div class="form-section" id="sports-section">
+      <h2>Sports & Extracurricular</h2>
+      <textarea id="sports" name="sports" rows="5" placeholder="Football&#10;Debate Club"></textarea>
+      <p class="help">Enter each item on a new line. Don’t use commas.</p>
+    </div>
+    <div class="form-section" id="achievements-section">
+      <h2>Achievements & Awards</h2>
+      <textarea id="achievements" name="achievements" rows="5" placeholder="Dean's List 2023&#10;Best Speaker 2022"></textarea>
+      <p class="help">Enter each achievement on a new line. Don’t use commas.</p>
+    </div>
+  </div>
+
+    <!-- Blocks used by the visual template editor -->
+  <div class="form-row">
+    <div class="form-section" style="flex:1 1 100%;">
+      <h2>Template Editor Blocks (Optional)</h2>
+
+      <label for="educationText">Education (full block)</label>
+      <textarea id="educationText" rows="10"
+        placeholder="Paste or edit your full Education section as it should appear in the template."></textarea>
+
+      <label for="certificationsText" style="margin-top:1rem;">Certifications (full block)</label>
+      <textarea id="certificationsText" rows="7"
+        placeholder="Paste or edit your Certifications section here."></textarea>
+
+      <label for="publicationsText" style="margin-top:1rem;">Publications (full block)</label>
+      <textarea id="publicationsText" rows="7"
+        placeholder="Paste or edit your Publications section here."></textarea>
+
+      <label for="refereesText" style="margin-top:1rem;">Referees (full block)</label>
+      <textarea id="refereesText" rows="7"
+        placeholder="Paste or edit your Referees section here."></textarea>
+    </div>
+  </div>
+
+
+  <!-- O/L & A/L -->
+  <div class="form-row">
+    <div class="form-section" id="ol-results-section">
+      <h2>O/L Results</h2>
+      <label for="olYear">O/L Year (year only)</label>
+      <select id="olYear" name="olYear"></select>
+      <div id="ol-results-container"></div>
+      <div class="row">
+        <input type="button" value="+ Add O/L Result" onclick="addOlResult()" />
+      </div>
+    </div>
+
+    <div class="form-section" id="al-results-section">
+      <h2>A/L Results</h2>
+      <label for="alYear">A/L Year (year only)</label>
+      <select id="alYear" name="alYear"></select>
+      <div id="al-results-container"></div>
+      <div class="row">
+        <input type="button" value="+ Add A/L Result" onclick="addAlResult()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Skills (full width, before Certifications) -->
+  <div class="form-row">
+    <div class="form-section" id="skills-section" style="flex:1 1 100%;">
+      <h2>Skills</h2>
+      <div id="skills-list"></div>
+      <input type="button" value="+ Add Skill" onclick="addSkillRow()" />
+      <datalist id="skill-level-marks">
+        <option value="0" label="Novice"></option>
+        <option value="1" label="Beginner"></option>
+        <option value="2" label="Intermediate"></option>
+        <option value="3" label="Advanced"></option>
+        <option value="4" label="Expert"></option>
+      </datalist>
+      <p class="help">Set each skill’s level (Novice → Expert). We’ll still add relevant skills at higher creativity.</p>
+    </div>
+  </div>
+
+  <!-- Certifications -->
+  <div class="form-row">
+    <div class="form-section" id="certifications-section" style="flex:1 1 100%;">
+      <h2>Certifications</h2>
+      <div id="certList"></div>
+      <button type="button" id="addCertBtn">+ Add certification</button>
+    </div>
+  </div>
+
+  <!-- Template for a certification row -->
+  <template id="certRowTmpl">
+    <div class="cert-row" style="border:1px solid #ddd; padding:10px; margin:10px 0; border-radius:8px;">
+      <div style="display:grid; gap:8px;">
+        <label>
+          Name *
+          <input name="certName[]" type="text" placeholder="e.g., AWS Certified Solutions Architect – Associate" required>
+        </label>
+
+        <label>
+          Issuer *
+          <input name="certIssuer[]" list="issuerList" placeholder="e.g., Amazon Web Services" required>
+          <datalist id="issuerList">
+            <option>AWS</option><option>Google</option><option>Microsoft</option>
+            <option>Coursera</option><option>edX</option><option>Cisco</option>
+            <option>PMI</option><option>CompTIA</option><option>Meta</option>
+            <option>IBM</option><option>Oracle</option><option>Adobe</option>
+            <option>HubSpot</option><option>HRCI</option><option>Udacity</option>
+            <option>LinkedIn Learning</option>
+          </datalist>
+        </label>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <label>
+            Issue Month
+            <select name="certIssueMonth[]">
+              <option value=""></option>
+              <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+              <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+              <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+              <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+            </select>
+          </label>
+          <label>
+            Issue Year
+            <input name="certIssueYear[]" type="number" min="1980" max="2100" placeholder="YYYY">
+          </label>
+
+          <label>
+            Expire Month
+            <select name="certExpireMonth[]">
+              <option value=""></option>
+              <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+              <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+              <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+              <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+            </select>
+          </label>
+          <label>
+            Expire Year
+            <input name="certExpireYear[]" type="number" min="1980" max="2100" placeholder="YYYY">
+          </label>
+
+          <label style="align-self:center;">
+            <input type="checkbox" name="certNoExpiry[]">
+            No expiry
+          </label>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <label style="flex:1;">
+            Credential ID
+            <input name="certId[]" type="text" placeholder="e.g., ABC-1234">
+          </label>
+          <label style="flex:2;">
+            Credential URL
+            <input name="certUrl[]" type="url" placeholder="https://...">
+          </label>
+        </div>
+
+        <label>
+          Description (optional)
+          <textarea name="certDescription[]" rows="3" placeholder="Notes, topics, score, etc."></textarea>
+        </label>
+
+        <div style="text-align:right;">
+          <button type="button" class="removeCertBtn">Remove</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Work Experience -->
+  <div class="form-row">
+    <div class="form-section" style="flex:1 1 100%;" id="work-experience-section">
+      <h2>Work Experience</h2>
+      <div id="work-experience-container"></div>
+      <div class="row">
+        <input type="button" value="+ Add Work Experience" onclick="addWorkExperience()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Publications -->
+  <div class="form-row">
+    <div class="form-section" style="flex:1 1 100%;" id="publications-section">
+      <h2>Publications</h2>
+      <div id="publications-container"></div>
+      <div class="row">
+        <input type="button" value="+ Add Publication" onclick="addPublication()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Extras -->
+  <div class="form-row">
+    <div class="form-section" style="flex:1 1 100%;" id="extras-section">
+      <h2>Extra Sections</h2>
+      <label class="muted">Write items on separate lines (no commas).</label>
+      <div id="extras-container"></div>
+      <div class="row">
+        <input type="button" value="+ Add Extra Section" onclick="addExtraSection()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Referees -->
+  <div class="form-row">
+    <div class="form-section" style="flex:1 1 100%;" id="referees-section">
+      <h2>Referees</h2>
+      <div id="referees-container"></div>
+      <div class="row" style="gap:12px;">
+        <input type="button" value="+ Add Referee" onclick="addReferee()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Strip -->
+  <div class="action-buttons" style="margin-top: 14px; display:grid; grid-template-columns: repeat(2, 1fr); gap:12px;">
+    <div class="row" style="gap:12px;">
+      <input type="button" class="ghost-btn" value="Download Data" onclick="downloadData()" />
+      <input type="file" id="fileUpload" style="display:none" accept=".json" onchange="uploadData(event)" />
+      <input type="button" class="ghost-btn" value="Upload Data" onclick="document.getElementById('fileUpload').click()" />
+    </div>
+
+    <div class="row" style="gap:12px;">
+      <button type="button" id="generateBtn">Generate (Markdown)</button>
+      <button type="button" id="previewBtn">Preview in Template</button>
+    </div>
+  </div>
+</form>
+
+<pre id="resume-output" style="display:none; max-width:1100px; margin:0 auto; background:#fff; border:1px solid #ddd; padding:12px; border-radius:8px;"></pre>
+
+<dialog id="waitDialog" aria-live="polite">
+  <h3>Working…</h3>
+  <p id="waitMessage">Talking to the server…</p>
+  <div class="dialog-actions">
+    <button class="ghost-btn" onclick="closeWait()">Hide</button>
+  </div>
+</dialog>
+
+<!-- Server fallback for template name/slug -->
+<script>
+  window.SERVER_TEMPLATE = {{ (initial_template or {"slug":"", "name":"—"}) | tojson | safe }};
+</script>
+
+<script>
+/* ========== Global state + constants ========== */
+let photoDataUrl = "";
+let lastAIStructured = null;
+const CURRENT_YEAR = new Date().getFullYear();
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+const formEl   = document.getElementById('details-form');
+const outputEl = document.getElementById('resume-output');
+const waitDialog  = document.getElementById('waitDialog');
+const waitMessage = document.getElementById('waitMessage');
+
+/* ========== Template loader (preselects from ?template=slug) ========== */
+async function loadTemplatesIntoSelect(){
+  const sel = document.getElementById('templateSelect');
+  const label = document.getElementById('templateLabel');
+  const nameOut = document.getElementById('selectedTemplateName');
+  try{
+    const res = await fetch('/templates');
+    const list = await res.json();
+    sel.innerHTML = '';
+    if (!Array.isArray(list) || list.length === 0){
+      sel.innerHTML = '<option value="">No templates found</option>';
+      label.textContent = 'None'; nameOut.textContent = 'None';
+      return;
+    }
+    for (const t of list){
+      const opt = document.createElement('option');
+      opt.value = t.slug; opt.textContent = t.name || t.slug;
+      sel.appendChild(opt);
+    }
+    const urlSlug = new URLSearchParams(location.search).get('template');
+    sel.value = (urlSlug && list.some(t => t.slug === urlSlug)) ? urlSlug : list[0].slug;
+    const chosen = sel.options[sel.selectedIndex];
+    const chosenName = chosen ? chosen.textContent : (list[0].name || list[0].slug);
+    label.textContent = chosenName; nameOut.textContent = chosenName;
+  }catch(e){
+    console.error(e);
+    sel.innerHTML = '<option value="">Failed to load templates</option>';
+    label.textContent = '—'; nameOut.textContent = '—';
+  }
+}
+
+/* ========== Helpers ========== */
+const $  = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+function el(tag, attrs={}, children=[]){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)){
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of (Array.isArray(children)?children:[children])) if (c) e.appendChild(c);
+  return e;
+}
+
+function openWait(msg="Working…"){ waitMessage.textContent = msg; if (!waitDialog.open) waitDialog.showModal(); }
+function closeWait(){ if (waitDialog.open) waitDialog.close(); }
+
+function fillMonthYear(monthSelect, yearSelect, includePresent=false){
+  if (monthSelect){
+    monthSelect.innerHTML = "";
+    monthSelect.appendChild(el('option', { value:"", text:"Month" }));
+    MONTHS.forEach((m, i)=> monthSelect.appendChild(el('option', { value:String(i+1), text:m })));
+  }
+  if (yearSelect){
+    yearSelect.innerHTML = "";
+    yearSelect.appendChild(el('option', { value:"", text:"Year" }));
+    for (let y=CURRENT_YEAR+6; y>=1980; y--){
+      yearSelect.appendChild(el('option', { value:String(y), text:String(y) }));
+    }
+    if (includePresent){
+      yearSelect.appendChild(el('option', { value:"Present", text:"Present" }));
+    }
+  }
+}
+function attachPresentToggle(toMonthSelect, toYearSelect){
+  if (!toMonthSelect || !toYearSelect) return;
+  const update = ()=>{
+    const isPresent = toYearSelect.value === "Present";
+    toMonthSelect.style.display = isPresent ? "none" : "";
+    if (isPresent) toMonthSelect.value = "";
+  };
+  toYearSelect.addEventListener('change', update); update();
+}
+function fillYearOnly(sel){
+  if (!sel) return;
+  sel.innerHTML = "";
+  sel.appendChild(el('option', { value:"", text:"Year" }));
+  for (let y=CURRENT_YEAR+6; y>=1980; y--){
+    sel.appendChild(el('option', { value:String(y), text:String(y) }));
+  }
+}
+
+
+
+/* ========== Builders (add/remove sections) ========== */
+function removeBlock(btn){ const block = btn.closest('.edu-block, .extra-entry'); if (block) block.remove(); }
+
+function addEducation(){
+  const container = $('#university-education-container');
+  const block = el('div', { class:'edu-block' });
+  block.innerHTML = `
+    <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+    <label>Education Type</label>
+    <select name="eduType[]"><option>Bachelor</option><option>Master</option><option>PhD</option><option>Diploma</option><option>Other</option></select>
+    <label>University Name</label>
+    <input type="text" name="eduUniversity[]" placeholder="University of ..." />
+    <label class="program-label">Program / Degree Name</label>
+    <input type="text" name="eduProgram[]" placeholder="e.g. BSc in Computer Science" />
+    <div class="grade-wrap"><label>Grade / Class</label><input type="text" name="eduGrade[]" placeholder="e.g. Second Upper" /></div>
+    <div class="gpa-wrap"><label>GPA</label><input type="text" name="eduGPA[]" placeholder="e.g. 3.70 / 4.00" /></div>
+    <div class="thesis-wrap" style="display:none;"><label>Thesis / Dissertation Title</label><input type="text" name="eduThesis[]" placeholder="Title (for Master or PhD)" /></div>
+    <div class="edu-inline">
+      <div><label>From (Month / Year)</label><div class="edu-inline"><select name="eduFromMonth[]"></select><select name="eduFromYear[]"></select></div></div>
+      <div><label>To (Month / Year or Present)</label><div class="edu-inline"><select name="eduToMonth[]"></select><select name="eduToYear[]"></select></div></div>
+    </div>
+    <label>Research & Projects (bullets)</label>
+    <textarea name="eduResearch[]" rows="4" placeholder="- Built ...&#10;- Researched ..."></textarea>
+    <div class="edu-actions"><input type="button" class="remove-btn" value="Remove Education" onclick="removeBlock(this)" /></div>
+  `;
+  container.appendChild(block);
+
+  const typeSel   = block.querySelector('select[name="eduType[]"]');
+  const gradeWrap = block.querySelector('.grade-wrap');
+  const gpaWrap   = block.querySelector('.gpa-wrap');
+  const thesisWrap= block.querySelector('.thesis-wrap');
+  const [fromM, fromY] = block.querySelectorAll('select[name="eduFromMonth[]"], select[name="eduFromYear[]"]');
+  const [toM, toY]     = block.querySelectorAll('select[name="eduToMonth[]"], select[name="eduToYear[]"]');
+
+  function applyTypeRules(){
+    const t = typeSel.value;
+    gradeWrap.style.display  = (t==='Bachelor' || t==='Master') ? '' : 'none';
+    gpaWrap.style.display    = (t==='Bachelor') ? '' : 'none';
+    thesisWrap.style.display = (t==='Master' || t==='PhD') ? '' : 'none';
+  }
+  typeSel.addEventListener('change', applyTypeRules);
+
+  fillMonthYear(fromM, fromY);
+  fillMonthYear(toM, toY, true);
+  attachPresentToggle(toM, toY);
+  applyTypeRules();
+}
+
+function addSchool(){
+  const container = $('#school-container');
+  const block = el('div', { class:'edu-block' });
+  block.innerHTML = `
+    <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+    <label>School Name</label>
+    <input type="text" name="schoolName[]" placeholder="Example High School" />
+    <div class="edu-inline">
+      <div><label>From (Month / Year)</label><div class="edu-inline"><select name="schoolFromMonth[]"></select><select name="schoolFromYear[]"></select></div></div>
+      <div><label>To (Month / Year or Present)</label><div class="edu-inline"><select name="schoolToMonth[]"></select><select name="schoolToYear[]"></select></div></div>
+    </div>
+    <div class="edu-actions"><input type="button" class="remove-btn" value="Remove School" onclick="removeBlock(this)" /></div>
+  `;
+  container.appendChild(block);
+
+  const [fromM, fromY] = block.querySelectorAll('select[name="schoolFromMonth[]"], select[name="schoolFromYear[]"]');
+  const [toM, toY]     = block.querySelectorAll('select[name="schoolToMonth[]"], select[name="schoolToYear[]"]');
+  fillMonthYear(fromM, fromY);
+  fillMonthYear(toM, toY, true);
+  attachPresentToggle(toM, toY);
+}
+
+function addWorkExperience(){
+  const container = $('#work-experience-container');
+  const block = el('div', { class:'edu-block' });
+  block.innerHTML = `
+    <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+    <label>Job Title</label><input type="text" name="jobTitleExp[]" placeholder="Software Engineer" />
+    <label>Company</label><input type="text" name="company[]" placeholder="ABC Ltd." />
+    <div class="edu-inline">
+      <div><label>From (Month / Year)</label><div class="edu-inline"><select name="workFromMonth[]"></select><select name="workFromYear[]"></select></div></div>
+      <div><label>To (Month / Year or Present)</label><div class="edu-inline"><select name="workToMonth[]"></select><select name="workToYear[]"></select></div></div>
+    </div>
+    <label>Responsibilities / What You Did</label>
+    <textarea name="workDescription[]" rows="5" placeholder="- Led a team...&#10;- Built REST APIs..."></textarea>
+    <div class="edu-actions"><input type="button" class="remove-btn" value="Remove Experience" onclick="removeBlock(this)" /></div>
+  `;
+  container.appendChild(block);
+  const [fromM, fromY] = block.querySelectorAll('select[name="workFromMonth[]"], select[name="workFromYear[]"]');
+  const [toM, toY]     = block.querySelectorAll('select[name="workToMonth[]"], select[name="workToYear[]"]');
+  fillMonthYear(fromM, fromY); fillMonthYear(toM, toY, true); attachPresentToggle(toM, toY);
+}
+
+function addPublication(){
+  const container = $('#publications-container');
+  const block = el('div', { class:'edu-block' });
+  block.innerHTML = `
+    <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+    <label>Title</label><input type="text" name="pubTitle[]" placeholder="Paper or article title" />
+    <label>Venue / Journal / Conference</label><input type="text" name="pubVenue[]" placeholder="IEEE Access / Medium" />
+    <div class="edu-inline"><div><label>Month</label><select name="pubMonth[]"></select></div><div><label>Year</label><select name="pubYear[]"></select></div></div>
+    <label>Link (optional)</label><input type="url" name="pubLink[]" placeholder="https://..." />
+    <div class="edu-actions"><input type="button" class="remove-btn" value="Remove Publication" onclick="removeBlock(this)" /></div>
+  `;
+  container.appendChild(block);
+  fillMonthYear(block.querySelector('select[name="pubMonth[]"]'), block.querySelector('select[name="pubYear[]"]'));
+}
+
+/* ===== Certifications (rows via template) ===== */
+function addCertRow(prefill = {}) {
+  const list = document.getElementById('certList');
+  const tmpl = document.getElementById('certRowTmpl');
+  if (!list || !tmpl) return;
+  const node = tmpl.content.firstElementChild.cloneNode(true);
+
+  node.querySelector('input[name="certName[]"]').value = prefill.name || "";
+  node.querySelector('input[name="certIssuer[]"]').value = prefill.issuer || "";
+  node.querySelector('select[name="certIssueMonth[]"]').value = prefill.issueMonth || "";
+  node.querySelector('input[name="certIssueYear[]"]').value = prefill.issueYear || "";
+  node.querySelector('select[name="certExpireMonth[]"]').value = prefill.expireMonth || "";
+  node.querySelector('input[name="certExpireYear[]"]').value = prefill.expireYear || "";
+  node.querySelector('input[name="certNoExpiry[]"]').checked = !!prefill.noExpiry;
+  node.querySelector('input[name="certId[]"]').value = prefill.credential_id || "";
+  node.querySelector('input[name="certUrl[]"]').value = prefill.url || "";
+  node.querySelector('textarea[name="certDescription[]"]').value = prefill.description || "";
+
+  node.querySelector('.removeCertBtn').addEventListener('click', () => node.remove());
+  const noExp = node.querySelector('input[name="certNoExpiry[]"]');
+  const xm = node.querySelector('select[name="certExpireMonth[]"]');
+  const xy = node.querySelector('input[name="certExpireYear[]"]');
+  function toggleExpiry() {
+    const dis = !!noExp.checked;
+    if (xm) { xm.disabled = dis; if (dis) xm.value = ""; }
+    if (xy) { xy.disabled = dis; if (dis) xy.value = ""; }
+  }
+  noExp.addEventListener('change', toggleExpiry);
+  toggleExpiry();
+
+  list.appendChild(node);
+}
+function gatherCertifications() {
+  const rows = [...document.querySelectorAll('#certList .cert-row')];
+  const get = sel => rows.map(r => (r.querySelector(sel)?.value || '').trim());
+  return {
+    certName:         get('input[name="certName[]"]'),
+    certIssuer:       get('input[name="certIssuer[]"]'),
+    certIssueMonth:   get('select[name="certIssueMonth[]"]'),
+    certIssueYear:    get('input[name="certIssueYear[]"]'),
+    certExpireMonth:  get('select[name="certExpireMonth[]"]'),
+    certExpireYear:   get('input[name="certExpireYear[]"]'),
+    certNoExpiry:     rows.map(r => r.querySelector('input[name="certNoExpiry[]"]')?.checked ? 'on' : ''),
+    certId:           get('input[name="certId[]"]'),
+    certUrl:          get('input[name="certUrl[]"]'),
+    certDescription:  get('textarea[name="certDescription[]"]'),
+  };
+}
+
+/* ===== Extras / Referees / OL / AL ===== */
+function addExtraSection(){
+  const container = $('#extras-container');
+  const block = el('div', { class:'extra-entry' });
+  block.innerHTML = `
+    <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+    <label>Section Name</label><input type="text" name="extraName[]" placeholder="Certifications, Volunteering" />
+    <label>Description</label><textarea name="extraDescription[]" rows="4" placeholder="- Item one&#10;- Item two"></textarea>
+    <div class="edu-actions"><input type="button" class="remove-btn" value="Remove Section" onclick="removeBlock(this)" /></div>
+  `;
+  container.appendChild(block);
+}
+function addReferee(){
+  const container = $('#referees-container');
+  const block = el('div', { class:'edu-block' });
+  block.innerHTML = `
+    <div class="drag-handle" aria-hidden="true">⋮⋮</div>
+    <label>Name</label><input type="text" name="refName[]" placeholder="Jane Doe" />
+    <label>Position</label><input type="text" name="refPosition[]" placeholder="Senior Manager, ACME Ltd." />
+    <label>Email</label><input type="email" name="refEmail[]" placeholder="jane@example.com" />
+    <label>Mobile</label><input type="tel" name="refMobile[]" placeholder="+94 7X XXX XXXX" />
+    <div class="edu-actions"><input type="button" class="remove-btn" value="Remove Referee" onclick="removeBlock(this)" /></div>
+  `;
+  container.appendChild(block);
+}
+function addOlResult(){
+  const container = $('#ol-results-container');
+  const row = el('div', { class:'subject-result-row' });
+  row.innerHTML = `
+    <input type="text" name="olSubject[]" placeholder="Subject" />
+    <select name="olGrade[]"><option value="">Grade</option><option>A*</option><option>A</option><option>B</option><option>C</option><option>S</option><option>W</option><option>Pending</option></select>
+    <input type="button" class="remove-btn" value="Remove" onclick="this.parentElement.remove()" />
+  `;
+  container.appendChild(row);
+}
+function addAlResult(){
+  const container = $('#al-results-container');
+  const row = el('div', { class:'subject-result-row' });
+  row.innerHTML = `
+    <input type="text" name="alSubject[]" placeholder="Subject" />
+    <select name="alGrade[]"><option value="">Grade</option><option>A*</option><option>A</option><option>B</option><option>C</option><option>S</option><option>F</option><option>Pending</option></select>
+    <input type="button" class="remove-btn" value="Remove" onclick="this.parentElement.remove()" />
+  `;
+  container.appendChild(row);
+}
+
+/* ===== Single-slider mapping → internal knobs ===== */
+function tierFromStyle(v){ if (v <= 20) return 0; if (v <= 60) return 1; return 2; }
+function verbosityFromStyle(v){ if (v <= 20) return 20; if (v <= 60) return 40 + Math.round((v-21)*(30/39)); return 75 + Math.round((v-61)*(25/39)); }
+function shouldQuantify(style, jobText){ const jt=(jobText||"").toLowerCase(); return style>=65 || /(\d|percent|%|\bk\b|\bm\b|roi|revenue|conversion|increased|reduced)/.test(jt); }
+function shouldEnforceRelevance(style, skillsText, role){
+  const skills = (skillsText||"").split(/\r?\n|,|;/).map(s=>s.trim()).filter(Boolean);
+  return Boolean(role && role.trim()) || skills.length > 12 || style >= 60;
+}
+function updateDerivedHint(){
+  const v = Number(document.getElementById('creativity').value);
+  const tier = tierFromStyle(v), verbosity = verbosityFromStyle(v);
+  const modes = ["Conservative","Balanced","Bold"];
+  document.getElementById('creativityBadge').textContent = `${modes[tier]} (${v})`;
+  const profileWords = (tier===0? "short (unchanged)" : (tier===1? `~${40 + Math.round((verbosity-40)*1.0)} words` : `~${90 + Math.round((verbosity-75)*2)} words`));
+  const bulletsAdj = (tier===0? "no phrasing changes" : (tier===1? "1–2 supportive clauses" : "up to 3 supportive clauses"));
+  document.getElementById('derivedHint').textContent =
+    `Expected output: Profile ${profileWords}; bullets: ${bulletsAdj}; skills: may expand with relevant additions at higher creativity.`;
+}
+
+/* ===== Skills builder ===== */
+function setSkillSliderUI(row, val){
+  const slider = row.querySelector(".skill-level");
+  const out = row.querySelector(".skill-level-badge");
+  slider.value = val;
+  const pct = (val/4)*100;
+  slider.style.setProperty("--pct", pct);
+  const labels = ["Novice","Beginner","Intermediate","Advanced","Expert"];
+  out.value = `${labels[val]} (${val+1}/5)`; out.textContent = out.value;
+}
+function bindSkillRow(row){
+  const slider = row.querySelector(".skill-level");
+  slider.addEventListener("input", e => setSkillSliderUI(row, parseInt(e.target.value,10)));
+  row.querySelector(".remove-btn").addEventListener("click", () => row.remove());
+  setSkillSliderUI(row, parseInt(slider.value,10));
+}
+function addSkillRow(prefill={name:"", level:2}){
+  const list = document.getElementById("skills-list");
+  const row = document.createElement("div");
+  row.className = "skill-row";
+  row.innerHTML = `
+    <input type="text" name="skillName[]" class="skill-name" placeholder="e.g., SEO" required value="${(prefill.name||"").replace(/"/g,'&quot;')}">
+    <input type="range" name="skillLevel[]" class="skill-level" min="0" max="4" step="1" value="${Number.isFinite(prefill.level)?prefill.level:2}" list="skill-level-marks" aria-label="Skill level">
+    <output class="skill-level-badge" aria-live="polite"></output>
+    <input type="button" class="remove-btn" value="Remove">
+  `;
+  list.appendChild(row);
+  bindSkillRow(row);
+}
+function collectSkills(){
+  const rows = Array.from(document.querySelectorAll('#skills-list .skill-row'));
+  const skills = rows.map(r => {
+    const name = r.querySelector('.skill-name')?.value?.trim() || "";
+    const level = parseInt(r.querySelector('.skill-level')?.value || "2", 10); // 0..4
+    return { name, level5: level, level100: Math.round((level/4)*100) };
+  }).filter(s => s.name);
+  return {
+    skillsStructured: skills,
+    skillsText: skills.map(s=>s.name).join('\n')
+  };
+}
+
+/* ===== Data collection ===== */
+function collectForm(){
+  const getVals = (sel)=> Array.from(document.querySelectorAll(sel)).map(e=>e.value || "");
+
+  const style = Number(document.getElementById('creativity').value);
+  const derivedVerbosity = verbosityFromStyle(style);
+  const jobTitle = $('#jobTitle').value;
+  const jobDescription = $('#jobDescription').value;
+  const whyFit = document.getElementById('whyFit') ? document.getElementById('whyFit').value : "";
+
+  // radio states (original|ai) and (general|job)
+  const contentMode = document.querySelector('input[name="contentMode"]:checked')?.value || "original";
+  const resumeTarget = document.querySelector('input[name="resumeTarget"]:checked')?.value || "general";
+
+  // Only true when BOTH selected
+  const jobTargetEnabled = (contentMode === "ai") && (resumeTarget === "job");
+
+
+  // Auto toggles (not shown in UI)
+  const tone_quantify = shouldQuantify(style, jobDescription);
+  const enforce_relevance = shouldEnforceRelevance(style, $('#skills')?.value || "", jobTitle);
+
+  const d = {
+    creativity: style,
+    verbosity:  derivedVerbosity,
+    tone_crisp: $('#tone_crisp').checked,
+    tone_quantify: tone_quantify,
+    relevance_strict: enforce_relevance,
+    enforce_relevance: enforce_relevance,
+
+    // template slug (hidden select)
+    template: document.getElementById('templateSelect')?.value || "",
+
+    // mode flags for backend logic
+    contentMode: contentMode,
+    resumeTarget: resumeTarget,
+    jobTargetEnabled: jobTargetEnabled,
+
+    // job-targeting inputs
+    jobTitle: jobTargetEnabled ? jobTitle : "",
+    jobDescription: jobTargetEnabled ? jobDescription : "",
+    whyFit: (contentMode === "original") ? whyFit : (jobTargetEnabled ? whyFit : ""),
+
+
+
+    /* contact */
+    fullName: $('#fullName').value,
+    email: $('#email').value,
+    phone: $('#phone').value,
+    address: $('#address').value,
+    linkedin: $('#linkedin').value,
+    portfolio: $('#portfolio').value,
+    github: $('#github').value,
+
+    /* education */
+    eduType: getVals('select[name="eduType[]"]'),
+    eduUniversity: getVals('input[name="eduUniversity[]"]'),
+    eduProgram: getVals('input[name="eduProgram[]"]'),
+    eduGrade: getVals('input[name="eduGrade[]"]'),
+    eduGPA: getVals('input[name="eduGPA[]"]'),
+    eduThesis: getVals('input[name="eduThesis[]"]'),
+    eduFromMonth: getVals('select[name="eduFromMonth[]"]'),
+    eduFromYear: getVals('select[name="eduFromYear[]"]'),
+    eduToMonth: getVals('select[name="eduToMonth[]"]'),
+    eduToYear: getVals('select[name="eduToYear[]"]'),
+    eduResearch: getVals('textarea[name="eduResearch[]"]'),
+
+    /* schools */
+    schoolName: getVals('input[name="schoolName[]"]'),
+    schoolFromMonth: getVals('select[name="schoolFromMonth[]"]'),
+    schoolFromYear: getVals('select[name="schoolFromYear[]"]'),
+    schoolToMonth: getVals('select[name="schoolToMonth[]"]'),
+    schoolToYear: getVals('select[name="schoolToYear[]"]'),
+
+    /* O/L & A/L */
+    olYear: $('#olYear').value,
+    alYear: $('#alYear').value,
+    olSubject: getVals('input[name="olSubject[]"]'),
+    olGrade: getVals('select[name="olGrade[]"]'),
+    alSubject: getVals('input[name="alSubject[]"]'),
+    alGrade: getVals('select[name="alGrade[]"]'),
+
+    /* work */
+    jobTitleExp: getVals('input[name="jobTitleExp[]"]'),
+    company: getVals('input[name="company[]"]'),
+    workFromMonth: getVals('select[name="workFromMonth[]"]'),
+    workFromYear: getVals('select[name="workFromYear[]"]'),
+    workToMonth: getVals('select[name="workToMonth[]"]'),
+    workToYear: getVals('select[name="workToYear[]"]'),
+    workDescription: getVals('textarea[name="workDescription[]"]'),
+
+    /* publications */
+    pubTitle: getVals('input[name="pubTitle[]"]'),
+    pubVenue: getVals('input[name="pubVenue[]"]'),
+    pubMonth: getVals('select[name="pubMonth[]"]'),
+    pubYear: getVals('select[name="pubYear[]"]'),
+    pubLink: getVals('input[name="pubLink[]"]'),
+
+    /* extras */
+    extraName: getVals('input[name="extraName[]"]'),
+    extraDescription: getVals('textarea[name="extraDescription[]"]'),
+
+    /* refs */
+    refName: getVals('input[name="refName[]"]'),
+    refPosition: getVals('input[name="refPosition[]"]'),
+    refEmail: getVals('input[name="refEmail[]"]'),
+    refMobile: getVals('input[name="refMobile[]"]'),
+
+    /* free text */
+    /* free text */
+    sports: $('#sports').value,
+    achievements: $('#achievements').value
+  };
+
+  // Rich text blocks used by the JSON/SVG template editor
+  if (document.getElementById('educationText')) {
+    d.educationText = document.getElementById('educationText').value;
+  }
+  if (document.getElementById('certificationsText')) {
+    d.certificationsText = document.getElementById('certificationsText').value;
+  }
+  if (document.getElementById('publicationsText')) {
+    d.publicationsText = document.getElementById('publicationsText').value;
+  }
+  if (document.getElementById('refereesText')) {
+    d.refereesText = document.getElementById('refereesText').value;
+  }
+
+
+
+  // Skills — add AFTER the object is closed (prevents syntax errors)
+  const ks = collectSkills();
+  d.skillsStructured = ks.skillsStructured;
+  d.skills = ks.skillsText;  // newline list for legacy flows
+
+  // Certifications
+  Object.assign(d, gatherCertifications());
+
+  // Photo (inline as data URL; never sent to OpenAI in your backend)
+  if (photoDataUrl) d.photo = photoDataUrl;
+
+  return d;
+}
+
+/* ===== Download/Upload JSON ===== */
+function downloadData(){
+  const data = collectForm();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'resume_data.json'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function uploadData(e){
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ try{ restoreForm(JSON.parse(r.result)); }catch{ alert('Invalid JSON'); } };
+  r.readAsText(f);
+}
+
+/* ===== Restore helper (best-effort) ===== */
+function restoreForm(d){
+  const setVal = (id,v)=>{ const el = document.getElementById(id); if(el) el.value = v ?? el.value; };
+  const setCheck = (id,v)=>{ const el = document.getElementById(id); if(el) el.checked = !!v; };
+
+  setVal('creativity', d.creativity ?? 50);
+  setCheck('tone_crisp', !!d.tone_crisp);
+  updateDerivedHint();
+
+  // --- NEW LOGIC START ---
+  // Check the current mode. 
+  // If "Original", we MUST NOT fill Job Title or Description from the file.
+  const mode = document.querySelector('input[name="contentMode"]:checked')?.value;
+  
+  if (mode === 'original') {
+    // In Original mode, keep these empty so they don't populate the disabled fields
+    setVal('jobTitle', "");
+    setVal('jobDescription', "");
+  } else {
+    // In AI mode, restore them as normal
+    setVal('jobTitle', d.jobTitle || "");
+    setVal('jobDescription', d.jobDescription || "");
+  }
+  // --- NEW LOGIC END ---
+
+  // "Why You Fit" is allowed in both modes, so always restore it
+  setVal('whyFit', d.whyFit || "");
+  
+  setVal('fullName', d.fullName || "");
+  setVal('email', d.email || "");
+  setVal('phone', d.phone || "");
+  setVal('address', d.address || "");
+  setVal('linkedin', d.linkedin || "");
+  setVal('portfolio', d.portfolio || "");
+  setVal('github', d.github || "");
+  setVal('sports', d.sports || "");
+  setVal('achievements', d.achievements || "");
+
+
+  // Clean containers
+  $('#university-education-container').innerHTML = "";
+  $('#school-container').innerHTML = "";
+  $('#work-experience-container').innerHTML = "";
+  $('#publications-container').innerHTML = "";
+  $('#extras-container').innerHTML = "";
+  $('#referees-container').innerHTML = "";
+  $('#ol-results-container').innerHTML = "";
+  $('#al-results-container').innerHTML = "";
+
+  // Certifications
+  const certList = document.getElementById('certList'); if (certList) certList.innerHTML = "";
+  const cN  = d.certName || [], cI = d.certIssuer || [];
+  const cIM = d.certIssueMonth || [], cIY = d.certIssueYear || [];
+  const cXM = d.certExpireMonth || [], cXY = d.certExpireYear || [];
+  const cNE = d.certNoExpiry || [], cID = d.certId || [];
+  const cURL = d.certUrl || [], cDS = d.certDescription || [];
+  const Lc = Math.max(cN.length,cI.length,cIM.length,cIY.length,cXM.length,cXY.length,cNE.length,cID.length,cURL.length,cDS.length);
+  for (let i=0;i<Lc;i++){
+    addCertRow({ name:cN[i]||"", issuer:cI[i]||"", issueMonth:cIM[i]||"", issueYear:cIY[i]||"", expireMonth:cXM[i]||"", expireYear:cXY[i]||"", noExpiry:!!(cNE[i]), credential_id:cID[i]||"", url:cURL[i]||"", description:cDS[i]||"" });
+  }
+  if (Lc===0) addCertRow();
+
+  // Education
+  const Ledu = Math.max(
+    (d.eduType||[]).length,(d.eduUniversity||[]).length,(d.eduProgram||[]).length,(d.eduGrade||[]).length,(d.eduGPA||[]).length,(d.eduThesis||[]).length,
+    (d.eduFromMonth||[]).length,(d.eduFromYear||[]).length,(d.eduToMonth||[]).length,(d.eduToYear||[]).length,(d.eduResearch||[]).length
+  );
+  for(let i=0;i<Ledu;i++){
+    addEducation();
+    const block = $$('#university-education-container .edu-block').slice(-1)[0];
+    block.querySelector('select[name="eduType[]"]').value = (d.eduType||[])[i] || "Bachelor";
+    block.querySelector('input[name="eduUniversity[]"]').value = (d.eduUniversity||[])[i] || "";
+    block.querySelector('input[name="eduProgram[]"]').value = (d.eduProgram||[])[i] || "";
+    block.querySelector('input[name="eduGrade[]"]').value = (d.eduGrade||[])[i] || "";
+    block.querySelector('input[name="eduGPA[]"]').value = (d.eduGPA||[])[i] || "";
+    block.querySelector('input[name="eduThesis[]"]').value = (d.eduThesis||[])[i] || "";
+    block.querySelector('select[name="eduFromMonth[]"]').value = (d.eduFromMonth||[])[i] || "";
+    block.querySelector('select[name="eduFromYear[]"]').value = (d.eduFromYear||[])[i] || "";
+    block.querySelector('select[name="eduToMonth[]"]').value = (d.eduToMonth||[])[i] || "";
+    block.querySelector('select[name="eduToYear[]"]').value = (d.eduToYear||[])[i] || "";
+    block.querySelector('textarea[name="eduResearch[]"]').value = (d.eduResearch||[])[i] || "";
+  }
+
+  // Schools
+  const Lsch = Math.max((d.schoolName||[]).length,(d.schoolFromMonth||[]).length,(d.schoolFromYear||[]).length,(d.schoolToMonth||[]).length,(d.schoolToYear||[]).length);
+  for(let i=0;i<Lsch;i++){
+    addSchool();
+    const block = $$('#school-container .edu-block').slice(-1)[0];
+    block.querySelector('input[name="schoolName[]"]').value = (d.schoolName||[])[i] || "";
+    block.querySelector('select[name="schoolFromMonth[]"]').value = (d.schoolFromMonth||[])[i] || "";
+    block.querySelector('select[name="schoolFromYear[]"]').value = (d.schoolFromYear||[])[i] || "";
+    block.querySelector('select[name="schoolToMonth[]"]').value = (d.schoolToMonth||[])[i] || "";
+    block.querySelector('select[name="schoolToYear[]"]').value = (d.schoolToYear||[])[i] || "";
+  }
+
+  // Work
+  const Lw = Math.max((d.jobTitleExp||[]).length,(d.company||[]).length,(d.workFromMonth||[]).length,(d.workFromYear||[]).length,(d.workToMonth||[]).length,(d.workToYear||[]).length,(d.workDescription||[]).length);
+  for(let i=0;i<Lw;i++){
+    addWorkExperience();
+    const block = $$('#work-experience-container .edu-block').slice(-1)[0];
+    block.querySelector('input[name="jobTitleExp[]"]').value = (d.jobTitleExp||[])[i] || "";
+    block.querySelector('input[name="company[]"]').value = (d.company||[])[i] || "";
+    block.querySelector('select[name="workFromMonth[]"]').value = (d.workFromMonth||[])[i] || "";
+    block.querySelector('select[name="workFromYear[]"]').value = (d.workFromYear||[])[i] || "";
+    block.querySelector('select[name="workToMonth[]"]').value = (d.workToMonth||[])[i] || "";
+    block.querySelector('select[name="workToYear[]"]').value = (d.workToYear||[])[i] || "";
+    block.querySelector('textarea[name="workDescription[]"]').value = (d.workDescription||[])[i] || "";
+  }
+
+  // Publications
+  const Lp = Math.max(
+    (d.pubTitle||[]).length,(d.pubVenue||[]).length,(d.pubMonth||[]).length,(d.pubYear||[]).length,(d.pubLink||[]).length
+  );
+  for(let i=0;i<Lp;i++){
+    addPublication();
+    const block = $$('#publications-container .edu-block').slice(-1)[0];
+    block.querySelector('input[name="pubTitle[]"]').value = (d.pubTitle||[])[i] || "";
+    block.querySelector('input[name="pubVenue[]"]').value = (d.pubVenue||[])[i] || "";
+    block.querySelector('select[name="pubMonth[]"]').value = (d.pubMonth||[])[i] || "";
+    block.querySelector('select[name="pubYear[]"]').value = (d.pubYear||[])[i] || "";
+    block.querySelector('input[name="pubLink[]"]').value = (d.pubLink||[])[i] || "";
+  }
+
+  // Extras
+  const Le = Math.max((d.extraName||[]).length,(d.extraDescription||[]).length);
+  for(let i=0;i<Le;i++){
+    addExtraSection();
+    const block = $$('#extras-container .extra-entry').slice(-1)[0];
+    block.querySelector('input[name="extraName[]"]').value = (d.extraName||[])[i] || "";
+    block.querySelector('textarea[name="extraDescription[]"]').value = (d.extraDescription||[])[i] || "";
+  }
+
+  // Referees
+  const Lr = Math.max((d.refName||[]).length,(d.refPosition||[]).length,(d.refEmail||[]).length,(d.refMobile||[]).length);
+  for(let i=0;i<Lr;i++){
+    addReferee();
+    const block = $$('#referees-container .edu-block').slice(-1)[0];
+    block.querySelector('input[name="refName[]"]').value = (d.refName||[])[i] || "";
+    block.querySelector('input[name="refPosition[]"]').value = (d.refPosition||[])[i] || "";
+    block.querySelector('input[name="refEmail[]"]').value = (d.refEmail||[])[i] || "";
+    block.querySelector('input[name="refMobile[]"]').value = (d.refMobile||[])[i] || "";
+  }
+
+  // O/L & A/L subject rows
+  const olS = d.olSubject || [], olG = d.olGrade || [];
+  for (let i=0;i<Math.max(olS.length, olG.length); i++){
+    addOlResult();
+    const row = $$('#ol-results-container .subject-result-row').slice(-1)[0];
+    row.querySelector('input[name="olSubject[]"]').value = olS[i] || "";
+    row.querySelector('select[name="olGrade[]"]').value = olG[i] || "";
+  }
+  const alS = d.alSubject || [], alG = d.alGrade || [];
+  for (let i=0;i<Math.max(alS.length, alG.length); i++){
+    addAlResult();
+    const row = $$('#al-results-container .subject-result-row').slice(-1)[0];
+    row.querySelector('input[name="alSubject[]"]').value = alS[i] || "";
+    row.querySelector('select[name="alGrade[]"]').value = alG[i] || "";
+  }
+
+  // Skills
+  document.getElementById('skills-list').innerHTML = "";
+  if (Array.isArray(d.skillsStructured) && d.skillsStructured.length){
+    for (const s of d.skillsStructured){
+      addSkillRow({ name: s.name || "", level: Number.isFinite(s.level5) ? s.level5 : 2 });
+    }
+  } else if (typeof d.skills === "string" && d.skills.trim()){
+    d.skills.split(/\r?\n|,|;/).map(s=>s.trim()).filter(Boolean).forEach(name=> addSkillRow({ name, level:2 }));
+  } else {
+    addSkillRow();
+  }
+  updateJobTargetUI();
+
+}
+
+/* ===== Helper: Convert Raw Form Data to Structured Data for Editor ===== */
+function structureRawData(d) {
+  const getVal = (arr, i) => (arr && arr[i]) ? arr[i] : "";
+  const getMonth = (m) => MONTHS[parseInt(m) - 1] || "";
+
+  // 1. Work Experience
+  const work = [];
+  const lenW = (d.jobTitleExp || []).length;
+  for (let i = 0; i < lenW; i++) {
+    const from = `${getMonth(d.workFromMonth[i])} ${d.workFromYear[i] || ''}`.trim();
+    const to = `${getMonth(d.workToMonth[i])} ${d.workToYear[i] || ''}`.trim();
+    work.push({
+      title: d.jobTitleExp[i],
+      company: d.company[i],
+      period: (from || to) ? `${from} – ${to}` : "",
+      bullets: d.workDescription[i] // Raw text
+    });
+  }
+
+  // 2. Education
+  const edu = [];
+  const lenE = (d.eduUniversity || []).length;
+  for (let i = 0; i < lenE; i++) {
+    const from = `${getMonth(d.eduFromMonth[i])} ${d.eduFromYear[i] || ''}`.trim();
+    const to = `${getMonth(d.eduToMonth[i])} ${d.eduToYear[i] || ''}`.trim();
+    edu.push({
+      institution: d.eduUniversity[i],
+      degree: d.eduProgram[i],
+      period: (from || to) ? `${from} – ${to}` : "",
+      details: d.eduResearch[i] // Raw text
+    });
+  }
+
+  // 3. Schools (Secondary)
+  const schools = [];
+  const lenS = (d.schoolName || []).length;
+  for (let i = 0; i < lenS; i++) {
+    schools.push({
+      name: d.schoolName[i],
+      period: `${d.schoolFromYear[i] || ''} – ${d.schoolToYear[i] || ''}`
+    });
+  }
+
+  return {
+    ...d,
+    experience: work, // Editor looks for 'experience' or 'work'
+    work: work,
+    education: edu,
+    secondary: {
+      schools: schools,
+      ol: (d.olSubject || []).map((s, i) => ({ subject: s, grade: d.olGrade[i] })),
+      al: (d.alSubject || []).map((s, i) => ({ subject: s, grade: d.alGrade[i] }))
+    }
+  };
+}
+
+/* ===== Generate / Preview ===== */
+async function generateResume(){
+  const contentMode = document.querySelector('input[name="contentMode"]:checked')?.value;
+
+  // --- NEW LOGIC: STOP IF ORIGINAL ---
+  if (contentMode === 'original') {
+    // 1. Clear any old AI data so we don't accidentally use it
+    lastAIStructured = null;
+    
+    // 2. Show a friendly message (optional)
+    outputEl.style.display = 'block';
+    outputEl.innerHTML = "<strong>Original Content Selected.</strong><br>Skipping AI generation. Click <b>'Preview in Template'</b> to design your resume.";
+    
+    // 3. EXIT THE FUNCTION
+    return;
+  }
+  // -----------------------------------
+
+  openWait("Generating resume draft…");
+  try{
+    const payload = collectForm();
+    const resp = await fetch('/generate_resume', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+
+    let data;
+    try { data = await resp.json(); }
+    catch { throw new Error('Bad JSON from server'); }
+
+    if (!resp.ok || data?.ok === false){
+      throw new Error(data?.error || `Server error (${resp.status})`);
+    }
+
+    lastAIStructured = data.structured || null;
+    outputEl.style.display = 'block';
+    outputEl.textContent = (data.markdown || "").trim() || "(No markdown returned.)";
+  } catch (err){
+    alert(err.message || String(err));
+  } finally {
+    closeWait();
+  }
+}
+
+
+
+
+/* ===== File → data URL (photo) ===== */
+document.getElementById('photo').addEventListener('change', (e)=>{
+  const f = e.target.files?.[0];
+  if (!f) { photoDataUrl = ""; $('#photoPreview').style.display = "none"; return; }
+  const r = new FileReader();
+  r.onload = () => {
+    photoDataUrl = r.result || "";
+    const img = document.getElementById('photoPreview');
+    img.src = photoDataUrl; img.style.display = "block";
+  };
+  r.readAsDataURL(f);
+});
+
+/* ===== Initial bindings ===== */
+document.addEventListener('DOMContentLoaded', ()=>{
+  // Template list + default name
+  loadTemplatesIntoSelect();
+
+  // Year dropdowns
+  fillYearOnly(document.getElementById('olYear'));
+  fillYearOnly(document.getElementById('alYear'));
+
+  // Seed one block per section if empty
+  if ($$('#university-education-container .edu-block').length === 0) addEducation();
+  if ($$('#school-container .edu-block').length === 0) addSchool();
+  if ($$('#work-experience-container .edu-block').length === 0) addWorkExperience();
+  if ($$('#publications-container .edu-block').length === 0) addPublication();
+  if ($$('#extras-container .extra-entry').length === 0) addExtraSection();
+  if ($$('#referees-container .edu-block').length === 0) addReferee();
+  if ($$('#ol-results-container .subject-result-row').length === 0) addOlResult();
+  if ($$('#al-results-container .subject-result-row').length === 0) addAlResult();
+  if ($$('#skills-list .skill-row').length === 0) addSkillRow();
+
+  // Derived hint from slider
+  document.getElementById('creativity').addEventListener('input', updateDerivedHint);
+  updateDerivedHint();
+
+  // Buttons
+  document.getElementById('addCertBtn')?.addEventListener('click', ()=> addCertRow());
+  document.getElementById('generateBtn')?.addEventListener('click', (e)=>{ e.preventDefault(); generateResume(); });
+  document.getElementById('previewBtn')?.addEventListener('click', (e)=>{ e.preventDefault(); previewInTemplate(); });
+
+  // Enter key on form
+  formEl.addEventListener('submit', (e)=>{ e.preventDefault(); generateResume(); });
+});
+
+/* ===== UI rules =====
+   - Original Content:
+       * Disable: Targeting radios (general/job), Creativity slider, Concise toggle
+       * Job section: Job Title + Job Description disabled (grey), WHY FIT enabled
+   - AI Enhanced:
+       * Enable: Targeting radios, Creativity slider, Concise toggle
+       * Job section enabled ONLY when Targeting = Job-specific
+*/
+function updateJobTargetUI(){
+  const contentMode  = document.querySelector('input[name="contentMode"]:checked')?.value; // original | ai
+  const resumeTarget = document.querySelector('input[name="resumeTarget"]:checked')?.value; // general | job
+
+  // Controls we need to disable/enable
+  const targetRadios = document.querySelectorAll('input[name="resumeTarget"]');
+  const creativity   = document.getElementById('creativity');
+  const toneCrisp    = document.getElementById('tone_crisp');
+
+  // Job section fields
+  const jobRow = document.getElementById('job-target-row');
+  if (!jobRow) return;
+
+  const jt = document.getElementById('jobTitle');
+  const jd = document.getElementById('jobDescription');
+  const wf = document.getElementById('whyFit');
+
+  // Helper to visually dim/undim a field and its label
+  const setFieldState = (el, shouldDim) => {
+    if (!el) return;
+    const opacity = shouldDim ? '0.5' : '';
+    const filter = shouldDim ? 'grayscale(1)' : '';
+    
+    // Apply to input/textarea
+    el.style.opacity = opacity;
+    el.style.filter = filter;
+    
+    // Apply to the specific label for this input
+    const label = document.querySelector(`label[for="${el.id}"]`);
+    if (label) {
+      label.style.opacity = opacity;
+      label.style.filter = filter;
+    }
+  };
+
+  // -------- 1) ORIGINAL MODE --------
+  if (contentMode === 'original'){
+    // Grey out AI controls
+    targetRadios.forEach(r => r.disabled = true);
+    if (creativity) creativity.disabled = true;
+    if (toneCrisp) toneCrisp.disabled = true;
+
+    // FIX: Remove the parent container class so WhyFit isn't forced grey
+    jobRow.classList.remove('job-target-disabled');
+
+    // Manually DISABLE & DIM Job Title + Description
+    if (jt){ jt.required = false; jt.disabled = true; setFieldState(jt, true); }
+    if (jd){ jd.required = false; jd.disabled = true; setFieldState(jd, true); }
+    
+    // Manually ENABLE & UNDIM "Why You Fit"
+    if (wf){ wf.disabled = false; setFieldState(wf, false); } 
+
+    return; // Stop here
+  }
+
+  // -------- 2) AI MODE --------
+  // Enable AI controls
+  targetRadios.forEach(r => r.disabled = false);
+  if (creativity) creativity.disabled = false;
+  if (toneCrisp) toneCrisp.disabled = false;
+
+  // Clear manual styles so they don't conflict with the class toggle below
+  setFieldState(jt, false);
+  setFieldState(jd, false);
+  setFieldState(wf, false);
+
+  // Job section enabled ONLY when AI + job-specific
+  const enabled = (resumeTarget === 'job');
+
+  // Toggle the whole container grey-out class (Standard behavior for AI mode)
+  jobRow.classList.toggle('job-target-disabled', !enabled);
+
+  if (jt) jt.required = enabled;
+  if (jd) jd.required = enabled;
+
+  // Disable/enable job fields based on targeting
+  if (jt) jt.disabled = !enabled;
+  if (jd) jd.disabled = !enabled;
+  if (wf) wf.disabled = !enabled;
+
+  // Stash / Restore logic
+  if (!enabled){
+    if (jt){ jobRow.dataset.savedJobTitle = jt.value || ""; jt.value = ""; }
+    if (jd){ jobRow.dataset.savedJobDescription = jd.value || ""; jd.value = ""; }
+    if (wf){ jobRow.dataset.savedWhyFit = wf.value || ""; wf.value = ""; }
+  } else {
+    if (jt && !jt.value && jobRow.dataset.savedJobTitle) jt.value = jobRow.dataset.savedJobTitle;
+    if (jd && !jd.value && jobRow.dataset.savedJobDescription) jd.value = jobRow.dataset.savedJobDescription;
+    if (wf && !wf.value && jobRow.dataset.savedWhyFit) wf.value = jobRow.dataset.savedWhyFit;
+  }
+}
+
+/* ===== Hook to radio changes ===== */
+document.querySelectorAll('input[name="contentMode"], input[name="resumeTarget"]').forEach(r => {
+  r.addEventListener('change', updateJobTargetUI);
+});
+
+// Run once on load to set correct initial state
+updateJobTargetUI();
+
+
+</script>
+
+<script>
+// Build text blocks for the editor (experience, education, secondary, certs, pubs, referees)
+function buildEditorBlocks(data){
+    // shallow copy so we don't mutate original structured object
+    const d = { ...(data || {}) };
+
+    // small helper: turn any "bullets" field (string/array, with possible newlines & leading - / •)
+    // into a clean array of plain lines (no bullet chars, no duplicates)
+    function normalizeBulletLines(raw){
+      const out  = [];
+      const seen = new Set();
+
+      if (raw == null) return out;
+
+      const pushFromString = (str) => {
+        String(str).split(/\r?\n/).forEach(line => {
+          let t = line.trim();
+          if (!t) return;
+          // strip any user-added bullets like "- ", "• ", "* "
+          t = t.replace(/^[-–•*]+\s*/, "").trim();
+          if (!t || seen.has(t)) return;
+          seen.add(t);
+          out.push(t);
+        });
+      };
+
+      if (Array.isArray(raw)){
+        raw.forEach(v => pushFromString(v));
+      } else {
+        pushFromString(raw);
+      }
+      return out;
+    }
+
+    // ---------- EXPERIENCE → experienceText ----------
+    const workArr = Array.isArray(d.work)
+      ? d.work
+      : (Array.isArray(d.experience) ? d.experience : []);
+
+    if (workArr && workArr.length){
+      const blocks = workArr.map(w => {
+        if (!w || typeof w !== "object") return "";
+
+        const lines = [];
+
+        const title    = (w.title    || "").trim();
+        const company  = (w.company  || "").trim();
+        const location = (w.location || "").trim();
+
+        const headerParts = [];
+        if (title)   headerParts.push(title);
+        if (company) headerParts.push(company);
+        if (location) headerParts.push(location);
+
+        const header = headerParts.join(" — ");
+        if (header) lines.push(header);
+
+        let period = (w.period || "").trim();
+        if (!period){
+          const from = (w.from || "").trim();
+          const to   = (w.to   || "").trim();
+          if (from || to){
+            period = from && to ? `${from} – ${to}` : (from || to);
+          }
+        }
+        if (period) lines.push(period);
+
+        // bullets may be array OR a few long strings with line breaks
+        const bulletLines = normalizeBulletLines(w.bullets || []);
+        bulletLines.forEach(t => lines.push(`• ${t}`));
+
+        return lines.join("\n");
+      }).filter(Boolean);
+
+      d.experienceText = blocks.join("\n\n");
+    }
+
+    // ---------- EDUCATION → educationText ----------
+    // Turn structured education list into a big text block for the editor
+    const eduArr = Array.isArray(d.education) ? d.education : [];
+        if (eduArr && eduArr.length){
+          const blocks = eduArr.map(ed => {
+            if (!ed || typeof ed !== "object") return "";
+
+            const lines = [];
+
+            const degree = (ed.degree || ed.title || ed.program || "").trim();
+            const inst = (ed.institution || ed.school || ed.university || "").trim();
+
+            const headerParts = [];
+            if (degree) headerParts.push(degree);
+            if (inst)   headerParts.push(inst);
+
+            const header = headerParts.join(" — ");
+            if (header) lines.push(header);
+
+            // period: prefer ed.period, else from/to
+            let period = (ed.period || "").trim();
+            if (!period){
+              const f = (ed.from || "").trim();
+              const t = (ed.to   || "").trim();
+              if (f || t){
+                period = (f && t) ? `${f} – ${t}` : (f || t);
+              }
+            }
+            if (period) lines.push(period);
+
+            // bullets: bullets / research / highlights / details
+            const src = ed.bullets || ed.research || ed.highlights || ed.details || [];
+            const arr = Array.isArray(src) ? src : [src];
+
+            arr.forEach(b => {
+              let t = (b || "").trim();
+              if (!t) return;
+
+              // strip any user-typed "-" / "•" / "*" at the start
+              t = t.replace(/^[-*•]+\s*/, "").trim();
+              if (!t) return;
+
+              // use the same bullet style as Experience
+              lines.push(`• ${t}`);
+            });
+            return lines.join("\n");
+          }).filter(Boolean);
+
+          d.educationText = blocks.join("\n\n");
+        }
+
+    // ---------- SECONDARY EDUCATION → secondaryText ----------
+    const sec = d.secondary || {};
+    const schools = Array.isArray(sec.schools) ? sec.schools : [];
+    const olList  = Array.isArray(sec.ol) ? sec.ol : [];
+    const alList  = Array.isArray(sec.al) ? sec.al : [];
+
+    const secLines = [];
+
+    // Schools
+    if (schools.length){
+      schools.forEach(s => {
+        const name   = (s.name   || "").trim();
+        const period = (s.period || "").trim();
+        if (!name && !period) return;
+
+        let line = name;
+        if (period) line += ` — ${period}`;
+        secLines.push(line);
+      });
+      secLines.push(""); // blank line after schools
+    }
+
+    // A/L block
+    if (alList.length){
+      secLines.push("A/L");
+      alList.forEach(sub => {
+        const subj  = (sub.subject || "").trim();
+        const grade = (sub.grade   || "").trim();
+        if (!subj && !grade) return;
+
+        let line = `• ${subj}`;
+        if (grade) line += ` — ${grade}`;
+        secLines.push(line);
+      });
+      secLines.push(""); // blank line after A/L
+    }
+
+    // O/L block
+    if (olList.length){
+      secLines.push("O/L");
+      olList.forEach(sub => {
+        const subj  = (sub.subject || "").trim();
+        const grade = (sub.grade   || "").trim();
+        if (!subj && !grade) return;
+
+        let line = `• ${subj}`;
+        if (grade) line += ` — ${grade}`;
+        secLines.push(line);
+      });
+    }
+
+    if (secLines.length){
+      d.secondaryText = secLines.join("\n");
+    }
+
+    // ---------- SKILLS → skills (HTML with dot indicators for preview/editor) ----------
+    (function(){
+      // Prefer structured skills from form / AI:
+      // d.skillsStructured (camelCase) or d.skills_structured (snake_case)
+      let structured = [];
+      if (Array.isArray(d.skillsStructured) && d.skillsStructured.length){
+        structured = d.skillsStructured;
+      } else if (Array.isArray(d.skills_structured) && d.skills_structured.length){
+        structured = d.skills_structured;
+      }
+
+      // Normalize to objects { name, level5, level100, level }
+      let items = [];
+      if (structured.length){
+        items = structured.map(s => {
+          if (!s) return null;
+          if (typeof s === "string"){
+            return { name: s.trim(), level5: 2, level100: 50 };
+          }
+          if (typeof s === "object"){
+            return s;
+          }
+          return null;
+        }).filter(Boolean);
+      } else {
+        // Fallback: use d.skills as names (string/array) with neutral level
+        let namesRaw = [];
+        if (Array.isArray(d.skills)){
+          namesRaw = d.skills;
+        } else if (typeof d.skills === "string" && d.skills.trim()){
+          namesRaw = d.skills.split(/\r?\n|,|;/);
+        }
+        items = namesRaw.map(n => ({
+          name: String(n || "").trim(),
+          level5: 2,
+          level100: 50
+        })).filter(x => x.name);
+      }
+
+      if (!items.length) return;
+
+      // ---------- Split into NAMES and DOTS ----------
+
+      // Names-only list (plain text, one per line)
+      const namesOnly = items
+        .map(s => (s && s.name) ? String(s.name).trim() : "")
+        .filter(Boolean);
+
+      // Dots-only list (HTML, one line per skill)
+      const dotsOnly = items.map(s => {
+        const name = (s && s.name) ? String(s.name).trim() : "";
+        if (!name) return "";
+
+        let rating = null; // 1..5
+
+        // 0..4 slider-style (form uses level5)
+        if (typeof s.level5 === "number" && !Number.isNaN(s.level5)){
+          rating = s.level5 + 1;
+        }
+        // explicit numeric level 1..5
+        else if (typeof s.level === "number" && !Number.isNaN(s.level)){
+          rating = s.level;
+        }
+        // percentage 0..100 → map to 1..5
+        else if (typeof s.level100 === "number" && !Number.isNaN(s.level100)){
+          rating = Math.round((s.level100 / 100) * 4) + 1;
+        }
+        // level as string: "Advanced (4/5)" or "Intermediate"
+        else if (typeof s.level === "string"){
+          const lvl = s.level.trim();
+          const m = lvl.match(/([0-5])\s*\/\s*5/);
+          if (m){
+            rating = parseInt(m[1], 10);
+          } else {
+            const lower = lvl.toLowerCase();
+            if (lower.includes("novice"))        rating = 1;
+            else if (lower.includes("beginner")) rating = 2;
+            else if (lower.includes("intermediate")) rating = 3;
+            else if (lower.includes("advanced"))    rating = 4;
+            else if (lower.includes("expert"))      rating = 5;
+          }
+        }
+
+        // fallback: middle 3/5
+        if (rating == null) rating = 3;
+
+        // clamp 1..5
+        rating = Math.max(1, Math.min(5, rating));
+
+        const dots = [];
+        for (let i = 1; i <= 5; i++){
+          const filled = i <= rating;
+          dots.push(`<span class="skill-dot ${filled ? "filled" : "empty"}"></span>`);
+        }
+
+        return `<span class="skill-dots" data-level="${rating}">${dots.join("")}</span>`;
+      }).filter(Boolean);
+
+      // LEFT side → names only
+      d.skillsText = namesOnly.join("\n");
+      d.skills     = d.skillsText;   // keep base skills clean
+
+      // RIGHT side → dots only (HTML, one line per skill)
+      d.skillsDots = dotsOnly.join("\n");
+    })();
+
+
+
+
+
+    // ---------- CERTIFICATIONS → certificationsText ----------
+    const certArr = Array.isArray(d.certifications) ? d.certifications : [];
+    if (certArr && certArr.length){
+      const blocks = certArr.map(c => {
+        if (!c || typeof c !== "object") return "";
+
+        const lines = [];
+
+        const name   = (c.name   || c.title || "").trim();
+        const issuer = (c.issuer || c.provider || c.organization || "").trim();
+
+        const headerParts = [];
+        if (name)   headerParts.push(name);
+        if (issuer) headerParts.push(issuer);
+        const header = headerParts.join(" — ");
+        if (header) lines.push(header);
+
+        const issued  = (c.issued  || c.issue_date || "").trim();
+        const expires = (c.expires || c.expiry     || "").trim();
+        const meta = [issued, expires].filter(Boolean).join(" • ");
+        if (meta) lines.push(meta);
+
+        const desc = (c.description || c.details || "").trim();
+        if (desc) lines.push(desc);
+
+        const url = (c.url || c.link || "").trim();
+        if (url) lines.push(url);
+
+        return lines.join("\n");
+      }).filter(Boolean);
+
+      d.certificationsText = blocks.join("\n\n");
+    }
+
+    // ---------- PUBLICATIONS → publicationsText ----------
+    const pubArr = Array.isArray(d.publications) ? d.publications : [];
+    if (pubArr && pubArr.length){
+      const blocks = pubArr.map(p => {
+        if (!p || typeof p !== "object") return "";
+
+        const lines = [];
+
+        const title = (p.title || "").trim();
+        if (title) lines.push(title);
+
+        const venue = (p.venue || p.journal || p.conference || "").trim();
+        if (venue) lines.push(venue);
+
+        const date = (p.date || p.year || "").trim();
+        if (date) lines.push(date);
+
+        const desc = (p.description || p.summary || "").trim();
+        if (desc) lines.push(desc);
+
+        const url = (p.url || p.link || "").trim();
+        if (url) lines.push(url);
+
+        return lines.join("\n");
+      }).filter(Boolean);
+
+      d.publicationsText = blocks.join("\n\n");
+    }
+
+    // ---------- EXTRAS → extrasText (HTML for colored headings) ----------
+    const extrasArr = Array.isArray(d.extras) ? d.extras : [];
+    if (extrasArr && extrasArr.length){
+      const blocks = extrasArr.map(sec => {
+        if (!sec || typeof sec !== "object") return "";
+
+        const lines = [];
+
+        const title = (sec.name || "").trim();
+        if (title){
+          lines.push(`<span style="color:#0ea5e9; font-weight:800;">${title}</span>`);
+        }
+
+        const desc = (sec.description || "").trim();
+        if (desc){
+          const rawLines = desc.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          rawLines.forEach(t => {
+            t = t.replace(/^[-*•]\s*/, "").trim();
+            if (t) lines.push(`- ${t}`);
+          });
+        }
+
+        return lines.join("<br>");
+      }).filter(Boolean);
+
+      d.extrasText = blocks.join("<br><br>");
+    }
+
+    // ---------- REFEREES → refereesText ----------
+    // ---------- REFEREES → refereesText ----------
+    const refArr = Array.isArray(d.referees) ? d.referees : [];
+    if (refArr && refArr.length){
+      const blocks = refArr.map(r => {
+        if (!r || typeof r !== "object") return "";
+
+        const lines = [];
+
+        const name = (r.name || "").trim();
+        const role = (r.role || r.position || "").trim();
+        const org  = (r.organization || r.company || "").trim();
+
+        const headerParts = [];
+        if (name) headerParts.push(name);
+        if (role) headerParts.push(role);
+        if (org)  headerParts.push(org);
+        const header = headerParts.join(" — ");
+        if (header) lines.push(header);
+
+        const email = (r.email || "").trim();
+        const phone = (r.phone || r.mobile || "").trim();
+        if (email || phone){
+          const contact = [
+            email ? `Email: ${email}` : "",
+            phone ? `Mobile: ${phone}` : ""
+          ].filter(Boolean).join(" | ");
+          if (contact) lines.push(contact);
+        }
+
+        return lines.join("\n");
+      }).filter(Boolean);
+
+      d.refereesText = blocks.join("\n\n");
+    }
+
+    return d;
+  }
+
+
+
+
+
+async function previewInTemplate(){
+  openWait("Loading editor…");
+  try{
+    const theme = document.getElementById('templateSelect')?.value || "";
+
+    // 1. Get Base Data
+    // If AI data exists, use it. Otherwise, get raw form data.
+    let baseData = (typeof lastAIStructured !== 'undefined' && lastAIStructured)
+      ? lastAIStructured
+      : collectForm();
+
+    // ============================================================
+    // CRITICAL FIX: Structure "Original Content" Data
+    // ============================================================
+    // This block runs ONLY when we are in "Original" mode (no AI data).
+    // It converts your raw form inputs into the structure the Editor needs.
+    if (!lastAIStructured) {
+      const d = baseData; 
+      const getVal = (arr, i) => (arr && arr[i]) ? arr[i] : "";
+      const getMonth = (m) => MONTHS[parseInt(m) - 1] || "";
+
+      // --- FIX 1: PROFILE / SUMMARY ---
+      // We map the "Why You Fit" text directly to the "Summary" field
+      // so it appears in the Profile section of the template.
+      d.summary = d.whyFit || ""; 
+      // Also map it to 'objective' just in case some templates look for that
+      d.objective = d.whyFit || "";
+
+      // --- FIX 2: CERTIFICATIONS ---
+      d.certifications = [];
+      const lenC = (d.certName || []).length;
+      for (let i = 0; i < lenC; i++) {
+         const iMonth = d.certIssueMonth[i] ? MONTHS[parseInt(d.certIssueMonth[i])-1] : "";
+         const iYear  = d.certIssueYear[i] || "";
+         const xMonth = d.certExpireMonth[i] ? MONTHS[parseInt(d.certExpireMonth[i])-1] : "";
+         const xYear  = d.certExpireYear[i] || "";
+
+         const issued  = (iMonth || iYear) ? `${iMonth} ${iYear}`.trim() : "";
+         const expires = (xMonth || xYear) ? `${xMonth} ${xYear}`.trim() : "";
+
+         d.certifications.push({
+             name: d.certName[i],
+             issuer: d.certIssuer[i],
+             issued: issued,     
+             expires: expires,   
+             date: issued,       
+             url: d.certUrl[i],
+             summary: d.certDescription[i] // Description maps here
+         });
+      }
+
+      // --- FIX 3: WORK EXPERIENCE ---
+      d.work = [];
+      const lenW = (d.jobTitleExp || []).length;
+      for (let i = 0; i < lenW; i++) {
+        const from = `${getMonth(d.workFromMonth[i])} ${d.workFromYear[i] || ''}`.trim();
+        const to = `${getMonth(d.workToMonth[i])} ${d.workToYear[i] || ''}`.trim();
+        d.work.push({
+          title: d.jobTitleExp[i],
+          company: d.company[i],
+          location: "",
+          period: (from || to) ? `${from} – ${to}` : "",
+          bullets: d.workDescription[i]
+        });
+      }
+
+      // --- FIX 4: EDUCATION ---
+      d.education = [];
+      const lenE = (d.eduUniversity || []).length;
+      for (let i = 0; i < lenE; i++) {
+        const from = `${getMonth(d.eduFromMonth[i])} ${d.eduFromYear[i] || ''}`.trim();
+        const to = `${getMonth(d.eduToMonth[i])} ${d.eduToYear[i] || ''}`.trim();
+        d.education.push({
+          institution: d.eduUniversity[i],
+          degree: (d.eduType[i] || "") + " " + (d.eduProgram[i] || ""),
+          period: (from || to) ? `${from} – ${to}` : "",
+          details: d.eduResearch[i]
+        });
+      }
+
+      // --- FIX 5: SECONDARY SCHOOLS ---
+      const schools = [];
+      const lenS = (d.schoolName || []).length;
+      for (let i = 0; i < lenS; i++) {
+        const from = `${getMonth(d.schoolFromMonth[i])} ${d.schoolFromYear[i] || ''}`.trim();
+        const to = `${getMonth(d.schoolToMonth[i])} ${d.schoolToYear[i] || ''}`.trim();
+        schools.push({
+          name: d.schoolName[i],
+          period: (from || to) ? `${from} – ${to}` : ""
+        });
+      }
+      
+      d.secondary = {
+        schools: schools,
+        ol: (d.olSubject || []).map((s, i) => ({ subject: s, grade: d.olGrade[i] })),
+        al: (d.alSubject || []).map((s, i) => ({ subject: s, grade: d.alGrade[i] }))
+      };
+
+      // --- FIX 6: PUBLICATIONS ---
+      d.publications = [];
+      const lenP = (d.pubTitle || []).length;
+      for (let i = 0; i < lenP; i++) {
+         d.publications.push({
+             title: d.pubTitle[i],
+             venue: d.pubVenue[i],
+             date: `${getMonth(d.pubMonth[i])} ${d.pubYear[i] || ''}`.trim(),
+             url: d.pubLink[i]
+         });
+      }
+
+      // --- FIX 7: REFEREES ---
+      d.referees = [];
+      const lenR = (d.refName || []).length;
+      for (let i = 0; i < lenR; i++) {
+        d.referees.push({
+            name: d.refName[i],
+            role: d.refPosition[i],
+            email: d.refEmail[i],
+            phone: d.refMobile[i]
+        });
+      }
+
+      // --- FIX 8: CONTACT INFO ---
+      if (!baseData.contact) {
+        baseData.contact = {
+          name: baseData.fullName || "",
+          email: baseData.email || "",
+          phone: baseData.phone || "",
+          location: baseData.address || "", 
+          address: baseData.address || "",
+          website: baseData.portfolio || "",
+          portfolio: baseData.portfolio || "",
+          linkedin: baseData.linkedin || "",
+          github: baseData.github || "",
+          title: baseData.jobTitle || "" 
+        };
+      }
+    }
+
+    // 3. Handle Photo (if uploaded)
+    if (typeof photoDataUrl !== "undefined" && photoDataUrl){
+      baseData.photo = photoDataUrl;
+      baseData.avatar_data_url = photoDataUrl;
+      if(baseData.contact) {
+          baseData.contact.photo = photoDataUrl;
+          baseData.contact.avatar_data_url = photoDataUrl;
+      }
+    }
+
+    // 4. Generate Text Blocks for Editor
+    baseData = buildEditorBlocks(baseData);
+
+    // 5. Send to Editor
+    const payload = {
+      theme,
+      data: baseData
+    };
+
+    localStorage.setItem('resumeEditorPayload', JSON.stringify(payload));
+    const eidSlug = theme || "exprimental-json";
+    window.location.href = `/studio/${encodeURIComponent(eidSlug)}`;
+    
+  } catch (err){
+    console.error(err);
+    alert(err.message || String(err));
+  } finally {
+    closeWait();
+  }
+}
+
+
+</script>
+
+
+
+
+
+
+
+</body>
+</html>
