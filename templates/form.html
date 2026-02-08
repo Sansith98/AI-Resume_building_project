@@ -2246,7 +2246,21 @@ async function previewInTemplate(){
           title: baseData.jobTitle || "" 
         };
       }
+      // --- FIX 9: EXTRAS (Add this block) ---
+      d.extras = [];
+      const lenEx = (d.extraName || []).length;
+      for (let i = 0; i < lenEx; i++) {
+        d.extras.push({
+          name: d.extraName[i],
+          description: d.extraDescription[i]
+        });
+      }
+        
+
+
     }
+
+
 
     // 3. Handle Photo (if uploaded)
     if (typeof photoDataUrl !== "undefined" && photoDataUrl){
