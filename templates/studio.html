@@ -1101,14 +1101,16 @@
 }
 
 
-/* Optional: keep a visible circular guide so you can align nicely */
-.photo-el.photo-editing::after{
+/* ✅ FIX: Make the guide visible ON TOP of the image and match shape */
+.photo-el.photo-editing::after {
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px dashed #0ea5e9;
-  border-radius: 50%;
-  pointer-events: none;
+  border: 2px dashed #0ea5e9; /* Cyan dash line */
+  border-radius: inherit;     /* ✅ Adapts to square/circle/rounded automatically */
+  z-index: 9999;              /* ✅ Forces it to appear ABOVE the image */
+  pointer-events: none;       /* ✅ Allows you to click/drag the image through the lines */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5); /* Optional: Dims the area outside the frame */
 }
 
 /* Hide editor selection outline for photo frames only */
@@ -4399,23 +4401,62 @@ if (pfFrameBorderW){
 }
 
 
+// ================= PHOTO EDIT MODE (inside photo frame) =================
 function enterPhotoEditMode(frame){
   if (!frame || !frame.classList.contains('photo-el')) return;
 
   const img = ensurePhotoImg(frame);
   if (!img || !img.src) return;
 
-  // mark editing state
+  // mark editing state (CSS handles overflow:visible)
   frame.classList.add('photo-editing');
 
   // disable normal element dragging/resizing while editing photo content
   photoEdit = { frame, img, dragging:false };
 
+  // ============================================================
+  // ✅ FIX: Unlock aspect ratio so the full image is visible
+  // ============================================================
+  const fixAspect = () => {
+    // 1. Get dimensions
+    const fW = frame.offsetWidth;
+    const fH = frame.offsetHeight;
+    const iW = img.naturalWidth || 100;
+    const iH = img.naturalHeight || 100;
+
+    // 2. Disable constraints that force a crop
+    // 'fill' + none allows us to control W/H via CSS without 'cover' clipping it visually during edit
+    img.style.objectFit = 'fill'; 
+    img.style.maxWidth = 'none';
+    img.style.maxHeight = 'none';
+
+    // 3. Determine fit strategy to ensure the image COVERS the frame but shows full context
+    // If image is "wider" relative to frame -> Fit Height (100%), let Width be auto (overflows)
+    // If image is "taller" relative to frame -> Fit Width (100%), let Height be auto (overflows)
+    const frameRatio = fW / fH;
+    const imgRatio   = iW / iH;
+
+    if (imgRatio >= frameRatio) {
+      img.style.height = '100%';
+      img.style.width  = 'auto';
+    } else {
+      img.style.width  = '100%';
+      img.style.height = 'auto';
+    }
+  };
+
+  // Run immediately if loaded, otherwise wait
+  if (img.complete && img.naturalWidth > 0) {
+    fixAspect();
+  } else {
+    img.onload = fixAspect;
+  }
+  // ============================================================
+
   // click-drag to move photo inside the frame
   img.style.pointerEvents = 'auto';
   img.style.cursor = 'grab';
   frame.title = "Edit Photo: Drag to move • Shift+Drag to resize • Wheel to zoom • Enter to commit • Esc to exit";
-
 
   img.addEventListener('mousedown', onPhotoMouseDown, true);
 
@@ -4424,21 +4465,22 @@ function enterPhotoEditMode(frame){
 
   // ESC to exit
   window.addEventListener('keydown', onPhotoEsc, true);
+  
   // mobile: show resize border + Done button
   if (isMobileLayout()){
-  showPhotoDoneButton(true);
-  showPhotoResizeSlider(true);
-      showPhotoResizeLabel(true);
+    showPhotoDoneButton(true);
+    showPhotoResizeSlider(true);
+    showPhotoResizeLabel(true);
 
-  // sync slider to current image scale
-  const t = parseTranslateScale(img.style.transform);
-  const s = document.getElementById('pfResizeSlider');
-  if (s){
-    s.value = String(t.s || 1);
+    // sync slider to current image scale
+    const t = parseTranslateScale(img.style.transform);
+    const s = document.getElementById('pfResizeSlider');
+    if (s){
+      s.value = String(t.s || 1);
+    }
+
+    bindMobilePhotoEdit(frame, img);
   }
-
-  bindMobilePhotoEdit(frame, img);
-}
 }
 
 
@@ -9478,7 +9520,7 @@ function createTextElementFromLayout(spec, text, canvas){
     // Force HTML mode for skills body so we can render dot indicators
     if (spec.id === "skills_dots") useHtml = true;
 
-    let content = text || (spec.options && spec.options.placeholder) || "Text";
+    let content = text || (spec.options && spec.options.placeholder) || "";
 
         // ---------- bullets support (layout.json: options.bullets=true) ----------
     const wantBullets = !!(spec.options && spec.options.bullets);

@@ -2130,12 +2130,14 @@ async function previewInTemplate(){
       const getVal = (arr, i) => (arr && arr[i]) ? arr[i] : "";
       const getMonth = (m) => MONTHS[parseInt(m) - 1] || "";
 
-      // --- FIX 1: PROFILE / SUMMARY ---
-      // We map the "Why You Fit" text directly to the "Summary" field
-      // so it appears in the Profile section of the template.
-      d.summary = d.whyFit || ""; 
-      // Also map it to 'objective' just in case some templates look for that
-      d.objective = d.whyFit || "";
+        // --- FIX 1: PROFILE / SUMMARY (UPDATED) ---
+        // Map "Why Fit" to all common Profile property names
+        d.summary = d.whyFit || ""; 
+        d.objective = d.whyFit || "";
+        d.profile = d.whyFit || "";
+        
+        // Create a text block for the editor (just in case)
+        d.summaryText = d.whyFit || "";
 
       // --- FIX 2: CERTIFICATIONS ---
       d.certifications = [];
@@ -2231,10 +2233,13 @@ async function previewInTemplate(){
         });
       }
 
-      // --- FIX 8: CONTACT INFO ---
+// --- FIX 8: CONTACT INFO ---
+// --- FIX 8: CONTACT INFO ---
+      // Ensures contact object exists and populates it from form data
       if (!baseData.contact) {
         baseData.contact = {
           name: baseData.fullName || "",
+          full_name: baseData.fullName || "", 
           email: baseData.email || "",
           phone: baseData.phone || "",
           location: baseData.address || "", 
@@ -2243,10 +2248,16 @@ async function previewInTemplate(){
           portfolio: baseData.portfolio || "",
           linkedin: baseData.linkedin || "",
           github: baseData.github || "",
-          title: baseData.jobTitle || "" 
+          title: baseData.jobTitle || "",
+          summary: d.summary 
         };
+      } else {
+        // If contact exists (from AI), ensure we sync key fields
+        baseData.contact.summary = d.summary;
+        if (!baseData.contact.full_name) baseData.contact.full_name = baseData.contact.name;
       }
-      // --- FIX 9: EXTRAS (Add this block) ---
+
+      // --- FIX 9: EXTRAS ---
       d.extras = [];
       const lenEx = (d.extraName || []).length;
       for (let i = 0; i < lenEx; i++) {
@@ -2255,11 +2266,42 @@ async function previewInTemplate(){
           description: d.extraDescription[i]
         });
       }
-        
+
+    } // <--- END of "if (!lastAIStructured)" block
 
 
+// ============================================================
+    // GLOBAL FIX: ENFORCE JOB TITLE VISIBILITY
+    // ============================================================
+    
+    // 1. Safety check: Ensure contact object exists
+    if (!baseData.contact) baseData.contact = {};
+
+    // 2. Get current settings
+    const _mode = document.querySelector('input[name="contentMode"]:checked')?.value;
+    // Default to 'general' if null
+    const _target = document.querySelector('input[name="resumeTarget"]:checked')?.value || "general"; 
+    const _rawTitle = document.getElementById('jobTitle')?.value || "";
+
+    // 3. Data Logic: Set text values based on selection
+    if (_mode === 'ai' && _target === 'job') {
+        // SHOW: Force set the title in every possible field
+        baseData.contact.current_title = _rawTitle;
+        baseData.contact.title = _rawTitle;
+        baseData.contact.label = _rawTitle; 
+        baseData.jobTitle = _rawTitle;      
+    } else {
+        // HIDE DATA: Clear text values
+        baseData.contact.current_title = "";
+        baseData.contact.title = "";
+        baseData.contact.label = "";
+        baseData.jobTitle = "";
     }
 
+    // 4. CRITICAL: Pass the target flag to the Base Data
+    // This allows studio.html to detect "general" and completely REMOVE the element
+    baseData.resumeTarget = _target;
+    // ============================================================
 
 
     // 3. Handle Photo (if uploaded)
@@ -2276,15 +2318,23 @@ async function previewInTemplate(){
     baseData = buildEditorBlocks(baseData);
 
     // 5. Send to Editor
+    const contentMode  = document.querySelector('input[name="contentMode"]:checked')?.value || "original";
+    const resumeTarget = document.querySelector('input[name="resumeTarget"]:checked')?.value || "general";
+
     const payload = {
       theme,
+      contentMode,     // "original" | "ai"
+      resumeTarget,    // "general"  | "job"
       data: baseData
     };
 
     localStorage.setItem('resumeEditorPayload', JSON.stringify(payload));
+
+
+    
     const eidSlug = theme || "exprimental-json";
     window.location.href = `/studio/${encodeURIComponent(eidSlug)}`;
-    
+
   } catch (err){
     console.error(err);
     alert(err.message || String(err));
