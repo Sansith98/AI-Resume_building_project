@@ -10,10 +10,6 @@
 #  - Guard against samey/ban-listed openers (e.g., "Enthusiastic", "As a ...")
 #  - Apply global cleanup + grammar proofread (optional but recommended)
 #  - Deterministic fallback when API unavailable
-#
-# This version is intentionally verbose: helpers and guards are kept inline,
-# with rich comments and docstrings to match "longer" codebases for easier
-# maintenance and local reasoning by future contributors.
 # ======================================================================
 
 from __future__ import annotations
@@ -290,6 +286,7 @@ def _user_prompt(scaffold: List[str], max_sentences: int, hard_cap: int,
                 "Prefer present-tense capability statements",
                 "Avoid verb stacking and duplicate concepts",
                 "Vary rhythm; avoid repetitive clauses",
+                "Avoid repeating the same concept twice in different words.",
                 "Avoid repeating full education history here; at most mention the highest current study in one short phrase if it adds value."
             ],
 
@@ -420,7 +417,8 @@ class ProfileRewriter:
 
     def _compose_online(self, scaffold: List[str], facts: Dict[str, Any],
                         max_sents: int, hard_cap: int,
-                        tier: int, tone_crisp: bool) -> Optional[str]:
+                        tier: int, tone_crisp: bool,
+                        temperature: float = 0.6) -> Optional[str]: # <--- ✅ UPDATED THIS
         """
         Call the OpenAI API to get a JSON profile, then post-process it with
         opener guard + style cleanup + validation. Returns final string or None.
@@ -451,7 +449,7 @@ class ProfileRewriter:
                         {"role": "user",   "content": usr}
                     ],
                     response_format={"type": "json_object"},
-                    temperature=0.3 if tier==0 else (0.6 if tier==1 else 0.9),
+                    temperature=temperature,  # <--- ✅ UPDATED THIS
                     presence_penalty=0.2 if tier==0 else (0.4 if tier==1 else 0.6),
                     frequency_penalty=0.4 if tier==0 else (0.6 if tier==1 else 0.8),
                     timeout=20,
@@ -521,7 +519,8 @@ class ProfileRewriter:
     # --------------------------- Public API ---------------------------
 
     def rewrite(self, form: Dict[str, Any], struct: Dict[str, Any],
-                tier: int, tone_crisp: bool, tone_quantify: bool) -> Optional[str]:
+                tier: int, tone_crisp: bool, tone_quantify: bool,
+                temperature: float = 0.6) -> Optional[str]: # <--- ✅ UPDATED THIS
         """
         Orchestrates the full profile rewrite flow:
           1) Build facts + scaffold (tier-aware)
@@ -538,7 +537,7 @@ class ProfileRewriter:
         scaffold = _scaffold_profile(tier, facts, tone_crisp, tone_quantify)
 
         # 4) Online path: attempt to compose via API (if configured)
-        prof = self._compose_online(scaffold, facts, max_sents, hard_cap, tier, tone_crisp)
+        prof = self._compose_online(scaffold, facts, max_sents, hard_cap, tier, tone_crisp, temperature=temperature) # <--- ✅ UPDATED THIS
         if prof:
             return prof
 

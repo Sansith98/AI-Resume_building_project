@@ -396,9 +396,14 @@
       </div>
 
 
+      <label for="detailLevel" style="margin-top:15px;">Detail Level <span id="detailBadge" class="badge">Standard (50)</span></label>
+      <input type="range" id="detailLevel" min="0" max="100" step="1" value="50" />
+      <div class="cre-labels"><span>Concise</span><span>Standard</span><span>Detailed</span></div>
+      <p class="muted" style="margin-bottom:15px;">Controls word count and bullet depth.</p>
+
       <label for="creativity">Creativity <span id="creativityBadge" class="badge">Balanced (50)</span></label>
       <input type="range" id="creativity" min="0" max="100" step="1" value="50" />
-      <div class="cre-labels"><span>Conservative</span><span>Balanced</span><span>Bold</span></div>
+      <div class="cre-labels"><span>Consistent</span><span>Balanced</span><span>Unique</span></div>
       <div class="pill-row" style="margin-top:10px;">
         <label class="toggle" title="Shorter, tighter sentences">
           <input type="checkbox" id="tone_crisp" class="visually-hidden" checked>
@@ -1036,14 +1041,25 @@ function shouldEnforceRelevance(style, skillsText, role){
   return Boolean(role && role.trim()) || skills.length > 12 || style >= 60;
 }
 function updateDerivedHint(){
-  const v = Number(document.getElementById('creativity').value);
-  const tier = tierFromStyle(v), verbosity = verbosityFromStyle(v);
-  const modes = ["Conservative","Balanced","Bold"];
-  document.getElementById('creativityBadge').textContent = `${modes[tier]} (${v})`;
+  // 1. Update Detail Level Badge
+  const dVal = Number(document.getElementById('detailLevel').value);
+  const tier = tierFromStyle(dVal);
+  const verbosity = verbosityFromStyle(dVal);
+  const detailModes = ["Concise", "Standard", "Detailed"];
+  document.getElementById('detailBadge').textContent = `${detailModes[tier]} (${dVal})`;
+
+  // 2. Update Creativity Badge
+  const cVal = Number(document.getElementById('creativity').value);
+  const creatModes = ["Consistent", "Balanced", "Unique"];
+  // map 0..2 roughly to low/mid/high for label
+  let cTier = 1; 
+  if(cVal < 35) cTier = 0; else if(cVal > 65) cTier = 2;
+  document.getElementById('creativityBadge').textContent = `${creatModes[cTier]} (${cVal})`;
+
+  // 3. Update Text Hint
   const profileWords = (tier===0? "short (unchanged)" : (tier===1? `~${40 + Math.round((verbosity-40)*1.0)} words` : `~${90 + Math.round((verbosity-75)*2)} words`));
-  const bulletsAdj = (tier===0? "no phrasing changes" : (tier===1? "1–2 supportive clauses" : "up to 3 supportive clauses"));
   document.getElementById('derivedHint').textContent =
-    `Expected output: Profile ${profileWords}; bullets: ${bulletsAdj}; skills: may expand with relevant additions at higher creativity.`;
+    `Output: Profile ${profileWords}. Creativity (${cVal}%) controls phrasing uniqueness.`;
 }
 
 /* ===== Skills builder ===== */
@@ -1111,7 +1127,8 @@ function collectForm(){
   const enforce_relevance = shouldEnforceRelevance(style, $('#skills')?.value || "", jobTitle);
 
   const d = {
-    creativity: style,
+    creativity: style,     // This is the randomness
+    detailLevel: Number(document.getElementById('detailLevel').value), // This is the length
     verbosity:  derivedVerbosity,
     tone_crisp: $('#tone_crisp').checked,
     tone_quantify: tone_quantify,
@@ -1253,6 +1270,7 @@ function restoreForm(d){
   const setCheck = (id,v)=>{ const el = document.getElementById(id); if(el) el.checked = !!v; };
 
   setVal('creativity', d.creativity ?? 50);
+  setVal('detailLevel', d.detailLevel ?? 50);
   setCheck('tone_crisp', !!d.tone_crisp);
   updateDerivedHint();
 
@@ -1560,6 +1578,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
   // Derived hint from slider
   document.getElementById('creativity').addEventListener('input', updateDerivedHint);
+  document.getElementById('detailLevel').addEventListener('input', updateDerivedHint);
   updateDerivedHint();
 
   // Buttons

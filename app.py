@@ -1019,7 +1019,7 @@ def _pick_ai_payload(struct: Dict[str, Any]) -> Dict[str, Any]:
         "achievements": struct.get("achievements") or []
     }
 
-def _call_openai_sections(ai_payload: Dict[str, Any], tier: int = 1, verbosity: int = 1) -> Dict[str, Any]:
+def _call_openai_sections(ai_payload: Dict[str, Any], tier: int = 1, verbosity: int = 1, temperature: float = 0.6) -> Dict[str, Any]:
     # REQUIRE OpenAI for these sections; no pass-through
     if _openai_client is None:
         raise RuntimeError("OpenAI client is not initialized. Set DISABLE_OPENAI=0 and OPENAI_API_KEY in .env")
@@ -1080,7 +1080,7 @@ def _call_openai_sections(ai_payload: Dict[str, Any], tier: int = 1, verbosity: 
             {"role": "user", "content": json.dumps(user_obj, ensure_ascii=False)}
         ],
         response_format={"type": "json_object"},
-        temperature=0.4 if int(tier) <= 1 else 0.6,
+        temperature=temperature,  # ✅ Uses the slider value
         timeout=45,
     )
     content = rsp.choices[0].message.content or "{}"
@@ -2334,12 +2334,24 @@ def generate_resume():
 
     compact = _compact(data); compact.pop("photo", None)
 
-    creativity = int(compact.get("creativity") or compact.get("style") or 50)
-    creativity = max(0, min(100, creativity))
-    tier = _tier_from_creativity(creativity)
-    verbosity = _verbosity_from_creativity(creativity)
+    # 1. READ INPUTS
+    creativity_val = int(compact.get("creativity") or 50)  # 0..100 (Randomness)
+    detail_val     = int(compact.get("detailLevel") or 50) # 0..100 (Length)
+
+    # ✅ FIX: Add this line so the rest of the file doesn't crash
+    creativity = creativity_val 
+
+    # 2. CALCULATE LOGIC
+
+    # 2. CALCULATE LOGIC
+    # Tier/Verbosity come from DETAIL slider now
+    tier = _tier_from_creativity(detail_val)
+    verbosity = _verbosity_from_creativity(detail_val)
     tone_crisp = bool(compact.get("tone_crisp"))
 
+    # 3. CALCULATE TEMPERATURE (0.0 to 1.0) based on Creativity slider
+    # Map 0..100 -> 0.2 .. 0.9
+    ai_temp = 0.2 + (creativity_val / 100.0) * 0.7
     # Front-end toggles (safe defaults)
     content_mode = (compact.get("contentMode") or compact.get("content_mode") or "ai").strip().lower()
     resume_target = (compact.get("resumeTarget") or compact.get("resume_target") or "general").strip().lower()
@@ -2409,14 +2421,14 @@ def generate_resume():
     # AI Enhanced mode: rewrite sections before struct enhancement
     if ai_enabled:
         # Profile rewrite (general or job-specific)
-        rewritten_profile = _profile_rw.rewrite(data, base_struct, tier, tone_crisp, tone_quant)
+        # Pass the new 'temperature' argument
+        rewritten_profile = _profile_rw.rewrite(data, base_struct, tier, tone_crisp, tone_quant, temperature=ai_temp)
         if rewritten_profile:
             base_struct["profile"] = rewritten_profile
 
         # Work bullets rewrite
         for w in base_struct.get("work", []):
             if job_specific:
-                # Job-specific: strongly align bullets to JD + whyFit
                 w["bullets"] = _work_rw.rewrite(
                     w.get("bullets", []),
                     tier,
@@ -2426,14 +2438,15 @@ def generate_resume():
                     job_description=job_desc,
                     why_fit=why_fit,
                     jd_keywords=jd_keywords,
+                    temperature=ai_temp  # ✅ ADDED
                 )
             else:
-                # General resume: improve clarity/impact but keep transferable (no targeting context)
                 w["bullets"] = _work_rw.rewrite(
                     w.get("bullets", []),
                     tier,
                     title=w.get("title",""),
                     company=w.get("company",""),
+                    temperature=ai_temp  # ✅ ADDED
                 )
 
         # Education notes rewrite ONLY if job-specific (keep general resumes stable)
@@ -2484,7 +2497,7 @@ def generate_resume():
         }
 
 
-        ai_result  = _call_openai_sections(ai_payload, tier=tier, verbosity=verbosity)
+        ai_result  = _call_openai_sections(ai_payload, tier=tier, verbosity=verbosity, temperature=ai_temp)
         struct     = _merge_ai_back(struct, ai_result)
     except Exception as e:
         traceback.print_exc()

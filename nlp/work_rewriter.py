@@ -143,17 +143,18 @@ class WorkBulletRewriter:
                 self.client = None
 
     def rewrite(
-    self,
-    bullets: List[str],
-    tier: int,
-    title: str = "",
-    company: str = "",
-    *,
-    target_role: str = "",
-    job_description: str = "",
-    why_fit: str = "",
-    jd_keywords: Optional[List[str]] = None,
-) -> List[str]:
+        self,
+        bullets: List[str],
+        tier: int,
+        title: str = "",
+        company: str = "",
+        *,
+        target_role: str = "",
+        job_description: str = "",
+        why_fit: str = "",
+        jd_keywords: Optional[List[str]] = None,
+        temperature: float = 0.6  # <--- ✅ ADDED THIS
+    ) -> List[str]:
 
         if not bullets:
             return []
@@ -193,7 +194,7 @@ class WorkBulletRewriter:
                             )}
                             ],
                 response_format={"type":"json_object"},
-                temperature=0.3 if tier==0 else (0.6 if tier==1 else 0.9),
+                temperature=temperature, # <--- ✅ UPDATED THIS
                 presence_penalty=0.2 if tier==0 else (0.4 if tier==1 else 0.6),
                 frequency_penalty=0.4 if tier==0 else (0.6 if tier==1 else 0.8),
                 timeout=20,
