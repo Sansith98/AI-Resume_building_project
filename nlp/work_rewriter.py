@@ -32,9 +32,11 @@ def _truncate_words(t: str, max_words: int) -> str:
     return " ".join(w[:max_words]).rstrip(",;:.! ") + "."
 
 def _tier_targets(tier: int) -> Tuple[int, int]:
-    if tier <= 0: return (1, 12)
-    if tier == 1: return (1, 20)
-    return (2, 35)
+    # Returns (max_sentences, max_words)
+    # ✅ UPDATED: Increased bullet depth
+    if tier <= 0: return (1, 20)  # Concise (was 12)
+    if tier == 1: return (2, 40)  # Standard (was 20)
+    return (3, 65)                # Detailed (was 35)
 
 _FORBIDDEN_STARTS = [
     "Assisted", "Responsible for", "Tasked with", "Duties included",

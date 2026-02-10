@@ -166,15 +166,16 @@ def _compose_facts(form: Dict[str, Any], struct: Dict[str, Any]) -> Dict[str, An
 def _tier_targets(tier: int) -> Tuple[int, int, int]:
     """
     Tier → (max_sentences, hard_word_cap, min_sentences)
-      - Tier 0: 1–2 sentences, <= 40 words
-      - Tier 1: 3–4 sentences, <= 75 words
-      - Tier 2: 4–5 sentences, <= 95 words
+    ✅ UPDATED: Increased word counts
     """
     if tier <= 0:
-        return (2, 40, 1)
+        # Tier 0 (Concise): ~60 words max (was 40)
+        return (3, 60, 1)
     if tier == 1:
-        return (4, 75, 3)
-    return (5, 95, 4)
+        # Tier 1 (Standard): ~110 words max (was 75)
+        return (5, 110, 3)
+    # Tier 2 (Detailed): ~160 words max (was 95)
+    return (7, 160, 4)
 
 # ---------------------- Opener bans and variants ----------------------
 

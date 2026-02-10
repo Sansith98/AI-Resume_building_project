@@ -1033,7 +1033,8 @@ function addAlResult(){
 }
 
 /* ===== Single-slider mapping → internal knobs ===== */
-function tierFromStyle(v){ if (v <= 20) return 0; if (v <= 60) return 1; return 2; }
+// Matches app.py: <40 is Tier 0, <70 is Tier 1, else Tier 2
+function tierFromStyle(v){ if (v < 40) return 0; if (v < 70) return 1; return 2; }
 function verbosityFromStyle(v){ if (v <= 20) return 20; if (v <= 60) return 40 + Math.round((v-21)*(30/39)); return 75 + Math.round((v-61)*(25/39)); }
 function shouldQuantify(style, jobText){ const jt=(jobText||"").toLowerCase(); return style>=65 || /(\d|percent|%|\bk\b|\bm\b|roi|revenue|conversion|increased|reduced)/.test(jt); }
 function shouldEnforceRelevance(style, skillsText, role){
@@ -1057,7 +1058,8 @@ function updateDerivedHint(){
   document.getElementById('creativityBadge').textContent = `${creatModes[cTier]} (${cVal})`;
 
   // 3. Update Text Hint
-  const profileWords = (tier===0? "short (unchanged)" : (tier===1? `~${40 + Math.round((verbosity-40)*1.0)} words` : `~${90 + Math.round((verbosity-75)*2)} words`));
+  // ✅ UPDATED: Visual hints to match new backend limits
+  const profileWords = (tier===0? "~60 words" : (tier===1? `~${80 + Math.round((verbosity-40)*1.0)} words` : `~${130 + Math.round((verbosity-75)*2)} words`));
   document.getElementById('derivedHint').textContent =
     `Output: Profile ${profileWords}. Creativity (${cVal}%) controls phrasing uniqueness.`;
 }
