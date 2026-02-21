@@ -8,7 +8,6 @@ try:
 except Exception:
     OpenAI = None
 
-# cleanup + proofreader (safe fallbacks)
 try:
     from nlp.text_cleanup import cleanup_bullets
 except Exception:
@@ -31,17 +30,19 @@ def _truncate_words(t: str, max_words: int) -> str:
     if len(w) <= max_words: return t
     return " ".join(w[:max_words]).rstrip(",;:.! ") + "."
 
-def _tier_targets(tier: int) -> Tuple[int, int]:
-    # Returns (max_sentences, max_words)
-    # ✅ UPDATED: Increased bullet depth
-    if tier <= 0: return (1, 20)  # Concise (was 12)
-    if tier == 1: return (2, 40)  # Standard (was 20)
-    return (3, 65)                # Detailed (was 35)
+# ✅ UPDATED: High word counts
+# nlp/work_rewriter.py
 
-_FORBIDDEN_STARTS = [
-    "Assisted", "Responsible for", "Tasked with", "Duties included",
-    "Helped", "Worked on", "Participated in", "Supported", "Involved in"
-]
+# 1. CONTROLS LENGTH (Detail Slider)
+def _tier_targets(length_tier: int) -> Tuple[int, int]:
+    # (max_sentences, max_words)
+    if length_tier == 0: return (1, 10)    # ✅ ULTRA CONCISE
+    if length_tier == 1: return (2, 30) 
+    if length_tier == 2: return (3, 60) 
+    if length_tier == 3: return (5, 100) 
+    return (8, 180)                        # ✅ MASSIVE DETAIL                      # ✅ MASSIVE DETAIL                     # Very Long
+
+_FORBIDDEN_STARTS = ["Assisted", "Responsible for", "Tasked with", "Duties included", "Helped", "Worked on", "Participated in"]
 
 _VERBS = {
     "marketing": ["launched","optimized","scaled","orchestrated","refined","analyzed","iterated","drove","boosted","expanded","partnered","collaborated","tested","segmented"],
@@ -63,38 +64,43 @@ def _guess_domain(title: str, company: str = "", bullets: List[str] = None) -> s
     if any(k in t for k in ["product","roadmap","discovery","spec","user story","backlog"]): return "product"
     return "generic"
 
-def _system_prompt() -> str:
-    return (
-        "You are an expert resume bullet editor. Rewrite each bullet FULLY with new wording while preserving meaning.\n"
-        "Rules per tier:\n"
-        "- Tier 0: 1 short bullet (~10–12 words). Start with a strong verb; no filler.\n"
-        "- Tier 1: 1 bullet (~15–20 words). Add brief context (how/with whom/what tool).\n"
-        "- Tier 2: Up to 2 sentences (<=35 words total). Include action + method + impact.\n"
-        "General:\n"
-        "- Do NOT start with 'Assisted', 'Responsible for', 'Tasked with'. Use stronger verbs.\n"
-        "- Do NOT stack verbs (avoid 'Planned drove'; use 'Planned and drove').\n"
-        "- Use at most one 'and' per sentence.\n"
-        "- Avoid more than two clauses; keep bullets tight.\n"
-        "- Professional, global English. No buzzword spam.\n"
-        "Targeting (when provided):\n"
-        "- If target_role/job_description/why_fit/jd_keywords are provided, tune wording to emphasize the most relevant skills.\n"
-        "- DO NOT invent tools, employers, or outcomes. Only rephrase / reframe what exists in the bullets and provided context.\n"
-        "- Prefer JD keywords where they naturally fit, but do not keyword-stuff.\n"
-        "Output JSON only: {\"bullets\": [ ... ]}.\n"
+# 2. CONTROLS TRUTH (Creativity Slider)
+def _system_prompt(creative_tier: int) -> str:
+    # Base Instructions (Always Active)
+    base = (
+        "You are an expert resume bullet editor. Rewrite each bullet FULLY with new wording.\n"
+        "STYLE GUIDELINES:\n"
+        "- Start with a strong action verb (e.g., 'Engineered', 'Launched', 'Reduced').\n"
+        "- Do NOT start with weak phrases like 'Assisted', 'Responsible for', 'Tasked with', or 'Helped'.\n"
+        "- Avoid stacking verbs (e.g., avoid 'Planned drove'; use 'Planned and drove').\n"
+        "- Use professional, global English. No buzzword spam.\n"
     )
 
-
-def _user_prompt(
-    bullets: List[str],
-    tier: int,
-    domain: str,
-    verbs: List[str],
-    *,
-    target_role: str = "",
-    job_description: str = "",
-    why_fit: str = "",
-    jd_keywords: Optional[List[str]] = None,
-) -> str:
+    # Dynamic Rules based on Creativity Slider
+    if creative_tier <= 1:
+        return base + (
+            "CRITICAL SAFETY RULES:\n"
+            "1. **STRICT TRUTH:** Do NOT invent tools, numbers, or outcomes. Use ONLY what is provided.\n"
+            "2. **NO HALLUCINATIONS:** If the input says 'Fixed bug', do NOT add 'using React' unless specified.\n"
+            "Output JSON only: {\"bullets\": [ ... ]}."
+        )
+    elif creative_tier <= 3:
+        return base + (
+            "CREATIVE RULES:\n"
+            "1. **INFER CONTEXT:** If the job description mentions specific tools (e.g. Jira, AWS) and the user has a matching generic role, you may imply familiarity.\n"
+            "2. **ELABORATE:** You may expand on the 'Why' and 'Result' to create a stronger bullet.\n"
+            "Output JSON only: {\"bullets\": [ ... ]}."
+        )
+    else:
+        # INVENTIVE RULES (NO LIMITS)
+        return base + (
+            "MISSION: You are a professional ghostwriter. "
+            "KEEP THE USER'S FACTS, but you are EXPECTED to expand these bullets significantly. "
+            "If the user didn't provide results, you MUST assume likely metrics "
+            "(e.g., 'improving efficiency by 15%') to build the strongest possible bullet. "
+            "Transform brief notes into powerful, detailed professional statements."
+        )
+def _user_prompt(bullets: List[str], tier: int, domain: str, verbs: List[str], target_role: str, job_description: str, why_fit: str, jd_keywords: Optional[List[str]]) -> str:
     max_sents, cap = _tier_targets(tier)
     return json.dumps({
         "tier": tier,
@@ -113,7 +119,6 @@ def _user_prompt(
         "domain": domain,
         "bullets": bullets
     }, ensure_ascii=False)
-
 
 def _limit_clauses(txt: str) -> str:
     parts = re.split(r"(;|,)", txt)
@@ -147,7 +152,8 @@ class WorkBulletRewriter:
     def rewrite(
         self,
         bullets: List[str],
-        tier: int,
+        length_tier: int,      # <--- Controls constraints (Word Count)
+        creative_tier: int,    # <--- Controls logic (Strict vs Inventive)
         title: str = "",
         company: str = "",
         *,
@@ -155,15 +161,21 @@ class WorkBulletRewriter:
         job_description: str = "",
         why_fit: str = "",
         jd_keywords: Optional[List[str]] = None,
-        temperature: float = 0.6  # <--- ✅ ADDED THIS
+        temperature: float = 0.6
     ) -> List[str]:
 
         if not bullets:
             return []
-        domain = _guess_domain(title, company, bullets)
-        verbs = _VERBS.get(domain, _VERBS["generic"])
 
-        # Fallback (no API)
+        # 1. Helper Logic (Verbs & Domain)
+        try:
+            domain = _guess_domain(title, company, bullets)
+            verbs = _VERBS.get(domain, _VERBS["generic"])
+        except NameError:
+            # Fallback if helpers aren't defined
+            verbs = ["Delivered", "Managed", "Engineered", "Created"]
+
+        # 2. OFFLINE FALLBACK (Uses Length Tier only)
         if not self.client:
             out = []
             for i, b in enumerate(bullets):
@@ -174,45 +186,54 @@ class WorkBulletRewriter:
                         verbs[i % len(verbs)].title(),
                         strong
                     )
-                out.append(_validate_line(strong, tier))
+                out.append(_validate_line(strong, length_tier)) # Uses Length Tier
             cleaned = cleanup_bullets(out)
-            cleaned = proofread_bullets(cleaned)
-            for i in range(1, len(cleaned)):
-                if cleaned[i].split()[:1] == cleaned[i-1].split()[:1]:
-                    cleaned[i] = re.sub(r"^\w+", verbs[(i+3) % len(verbs)].title(), cleaned[i], count=1)
-            return cleaned
+            return proofread_bullets(cleaned)
 
-        # API path
+        # 3. ONLINE AI GENERATION
         try:
+            # ✅ Get System Prompt based on CREATIVITY TIER
+            sys_msg = _system_prompt(creative_tier)
+
+            # ✅ Get User Prompt based on LENGTH TIER (constraints)
+            usr_msg = _user_prompt(
+                bullets, 
+                length_tier, # Pass length constraints here
+                target_role, job_description, why_fit, jd_keywords
+            )
+
             rsp = self.client.chat.completions.create(
                 model=self.model,
-                messages=[{"role":"system","content":_system_prompt()},
-                          {"role":"user","content":_user_prompt(
-                                bullets, tier, domain, verbs,
-                                target_role=target_role,
-                                job_description=job_description,
-                                why_fit=why_fit,
-                                jd_keywords=jd_keywords,
-                            )}
-                            ],
-                response_format={"type":"json_object"},
-                temperature=temperature, # <--- ✅ UPDATED THIS
-                presence_penalty=0.2 if tier==0 else (0.4 if tier==1 else 0.6),
-                frequency_penalty=0.4 if tier==0 else (0.6 if tier==1 else 0.8),
+                messages=[
+                    {"role": "system", "content": sys_msg},
+                    {"role": "user", "content": usr_msg}
+                ],
+                response_format={"type": "json_object"},
+                # Adjust temp slightly higher if creative tier is high
+                temperature=min(temperature + (0.1 if creative_tier >= 3 else 0), 0.95),
+                presence_penalty=0.2 if length_tier==0 else (0.4 if length_tier==1 else 0.6),
+                frequency_penalty=0.4 if length_tier==0 else (0.6 if length_tier==1 else 0.8),
                 timeout=20,
             )
+            
             raw = rsp.choices[0].message.content or "{}"
             data = json.loads(raw)
-            outs: List[str] = []
+            outs = []
+            
+            # Validate outputs against LENGTH TIER
             for b in (data.get("bullets") or []):
-                outs.append(_validate_line(b, tier))
-            outs = cleanup_bullets(outs) or [_validate_line(b, tier) for b in bullets]
+                outs.append(_validate_line(b, length_tier))
+            
+            outs = cleanup_bullets(outs) or [_validate_line(b, length_tier) for b in bullets]
             outs = proofread_bullets(outs)
+            
+            # Post-process repeated verbs
             for i in range(1, len(outs)):
                 if outs[i].split()[:1] == outs[i-1].split()[:1]:
                     outs[i] = re.sub(r"^\w+", verbs[(i+1) % len(verbs)].title(), outs[i], count=1)
+            
             return outs
+
         except Exception:
-            raw = [_validate_line(b, tier) for b in bullets]
-            raw = cleanup_bullets(raw)
-            return proofread_bullets(raw)
+            # Fallback on error
+            return proofread_bullets(cleanup_bullets([_validate_line(b, length_tier) for b in bullets]))

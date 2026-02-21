@@ -1028,20 +1028,29 @@ def _call_openai_sections(ai_payload: Dict[str, Any], tier: int = 1, verbosity: 
 
     # Pull optional context we attached in generate_resume()
     context = ai_payload.pop("_context", {})
-    system = (
-        "You are a resume-writing assistant. Improve ONLY the provided sections. "
-        "Keep truthfulness; do not invent roles, dates, companies or degrees. "
-        "Polish grammar, tighten phrasing, add impact verbs and quantified results if present. "
-        "Return strict JSON with keys: profile, work, education, achievements.\n\n"
-
-        "MODE RULES (read context):\n"
-        "- If context.job_specific is true: tailor wording toward the target role using context.job_description, "
-        "context.why_fit and context.jd_keywords (naturally, no keyword stuffing).\n"
-        "- If context.general_resume is true (and context.job_specific is false): keep the resume broadly applicable "
-        "across similar roles. Use transferable skills, avoid naming a specific target role unless the user already "
-        "used it in the content, and do NOT overfit to a single job post.\n"
-    )
-
+# Pull optional context we attached in generate_resume()
+    context = ai_payload.pop("_context", {})
+    
+    # ✅ DYNAMIC SYSTEM PROMPT: Switches based on Creative Slider
+    if tier >= 3:
+        # INVENTIVE MODE
+        system = (
+            "You are a high-end resume strategist. "
+            "MISSION: Transform this resume into a top-tier document for the target role. "
+            "CREATIVE FREEDOM: Use the user's provided data as the absolute foundation. Do NOT delete core facts. "
+            "If the input is thin, you MUST expand the narrative and fill in gaps with impressive, "
+            "industry-standard achievements and results that fit the candidate's level. "
+            "Maximize impact. Use Inventive language."
+        )
+    else:
+        # STRICT MODE
+        system = (
+            "You are a strict resume editor. Polish grammar and flow only. "
+            "CRITICAL RULE: DO NOT invent roles, numbers, or facts. Stay 100% true to the input. "
+            "Keep it grounded and conservative."
+        )
+    
+    system += "\nReturn strict JSON with keys: profile, work, education, achievements."
 
     # IMPORTANT: allow bullet generation only when bullets are missing
     user_obj = {
@@ -2334,24 +2343,30 @@ def generate_resume():
 
     compact = _compact(data); compact.pop("photo", None)
 
-    # 1. READ INPUTS
-    creativity_val = int(compact.get("creativity") or 50)  # 0..100 (Randomness)
-    detail_val     = int(compact.get("detailLevel") or 50) # 0..100 (Length)
+# 1. READ INPUTS
+    creativity_val = int(compact.get("creativity") or 50)  # 0..100 (Truth/Creativity)
+    detail_val     = int(compact.get("detailLevel") or 50) # 0..100 (Length/Detail)
 
-    # ✅ FIX: Add this line so the rest of the file doesn't crash
-    creativity = creativity_val 
+    # 2. SEPARATE LOGIC MAPPING (0-100 -> 0-4)
+    def _map_5_tier(v):
+        if v <= 20: return 0
+        if v <= 40: return 1
+        if v <= 60: return 2
+        if v <= 80: return 3
+        return 4
 
-    # 2. CALCULATE LOGIC
+    # KEY CHANGE: Two separate tiers
+    length_tier = _map_5_tier(detail_val)       # Controls Word Count
+    creative_tier = _map_5_tier(creativity_val) # Controls Rules/Hallucinations
 
-    # 2. CALCULATE LOGIC
-    # Tier/Verbosity come from DETAIL slider now
-    tier = _tier_from_creativity(detail_val)
-    verbosity = _verbosity_from_creativity(detail_val)
+    # Verbosity (Number of bullets) still follows Detail Level
+    verbosity = 0 if detail_val < 30 else (1 if detail_val < 70 else 2)
     tone_crisp = bool(compact.get("tone_crisp"))
 
-    # 3. CALCULATE TEMPERATURE (0.0 to 1.0) based on Creativity slider
-    # Map 0..100 -> 0.2 .. 0.9
-    ai_temp = 0.2 + (creativity_val / 100.0) * 0.7
+    # Calculate Temperature based on CREATIVITY slider only
+# ✅ INCREASE RANGE: 0% = 0.2 (Cold/Strict), 100% = 1.2 (Creative/Hot)
+    ai_temp = 0.2 + (creativity_val / 100.0) * 1.0
+
     # Front-end toggles (safe defaults)
     content_mode = (compact.get("contentMode") or compact.get("content_mode") or "ai").strip().lower()
     resume_target = (compact.get("resumeTarget") or compact.get("resume_target") or "general").strip().lower()
@@ -2393,12 +2408,16 @@ def generate_resume():
     base_skills_text = compact.get("skills") or ""
     skills_len = len(_skills_from_csv(base_skills_text))
 
+# ... inside generate_resume ...
+
     def _should_quantify() -> bool:
         jt = f"{job_title} {job_desc}".lower()
-        return creativity >= 65 or bool(re.search(r"(\d|percent|%|\bk\b|\bm\b|roi|revenue|conversion|increased|reduced)", jt))
+        # FIX: Use 'creativity_val' instead of 'creativity'
+        return creativity_val >= 65 or bool(re.search(r"(\d|percent|%|\bk\b|\bm\b|roi|revenue|conversion|increased|reduced)", jt))
 
     def _should_enforce() -> bool:
-        return bool(job_title.strip()) or skills_len > 12 or creativity >= 60
+        # FIX: Use 'creativity_val' instead of 'creativity'
+        return bool(job_title.strip()) or skills_len > 12 or creativity_val >= 60
 
     tone_quant  = _should_quantify()
     enforce     = _should_enforce()
@@ -2419,62 +2438,135 @@ def generate_resume():
     # Always rewrite profile first
     # AI Enhanced mode: rewrite sections before struct enhancement
     # AI Enhanced mode: rewrite sections before struct enhancement
+# AI Enhanced mode: rewrite sections before struct enhancement
     if ai_enabled:
-        # Profile rewrite (general or job-specific)
-        # Pass the new 'temperature' argument
-        rewritten_profile = _profile_rw.rewrite(data, base_struct, tier, tone_crisp, tone_quant, temperature=ai_temp)
+        # Profile Rewrite
+        rewritten_profile = _profile_rw.rewrite(
+            data, base_struct, 
+            length_tier=length_tier,     # <--- CONTROLS LENGTH
+            creative_tier=creative_tier, # <--- CONTROLS TRUTH
+            tone_crisp=tone_crisp, 
+            tone_quantify=tone_quant, 
+            temperature=ai_temp
+        )
         if rewritten_profile:
             base_struct["profile"] = rewritten_profile
 
-        # Work bullets rewrite
+        # Work Rewrite
         for w in base_struct.get("work", []):
+            args = {
+                "bullets": w.get("bullets", []),
+                "length_tier": length_tier,     # <--- NEW
+                "creative_tier": creative_tier, # <--- NEW
+                "title": w.get("title",""),
+                "company": w.get("company",""),
+                "temperature": ai_temp
+            }
             if job_specific:
-                w["bullets"] = _work_rw.rewrite(
-                    w.get("bullets", []),
-                    tier,
-                    title=w.get("title",""),
-                    company=w.get("company",""),
-                    target_role=job_title,
-                    job_description=job_desc,
-                    why_fit=why_fit,
-                    jd_keywords=jd_keywords,
-                    temperature=ai_temp  # ✅ ADDED
-                )
-            else:
-                w["bullets"] = _work_rw.rewrite(
-                    w.get("bullets", []),
-                    tier,
-                    title=w.get("title",""),
-                    company=w.get("company",""),
-                    temperature=ai_temp  # ✅ ADDED
-                )
+                args.update({
+                    "target_role": job_title,
+                    "job_description": job_desc,
+                    "why_fit": why_fit,
+                    "jd_keywords": jd_keywords
+                })
+            w["bullets"] = _work_rw.rewrite(**args)
 
-        # Education notes rewrite ONLY if job-specific (keep general resumes stable)
+        # Education Rewrite
         if job_specific:
             for e in (base_struct.get("education") or []):
                 for k in ("research", "thesis", "details", "notes"):
                     if isinstance(e.get(k), str) and e.get(k).strip():
                         e[k] = _edu_rw.rewrite_text(
                             e[k],
+                            length_tier=length_tier,     # <--- NEW
+                            creative_tier=creative_tier, # <--- NEW
                             target_role=job_title,
                             job_description=job_desc,
                             why_fit=why_fit,
                             jd_keywords=jd_keywords,
+                            temperature=ai_temp
                         )
 
+        # Extras Rewrite
+        if base_struct.get("achievements"):
+            base_struct["achievements"] = _extras_rw.rewrite(
+                base_struct["achievements"], length_tier, creative_tier, ai_temp
+            )
+        if base_struct.get("sports"):
+            base_struct["sports"] = _extras_rw.rewrite(
+                base_struct["sports"], length_tier, creative_tier, ai_temp
+            )
+        
+# ✅ FIX: Combine Name + Description so the AI knows what it is rewriting
+        if base_struct.get("extras"):
+            combined_inputs = []
+            for e in base_struct["extras"]:
+                name = e.get("name", "").strip()
+                desc = e.get("description", "").strip()
+                # Create a string like "Football: Team Member"
+                combined_inputs.append(f"{name}: {desc}" if name else desc)
 
-    # Keep sports/achievements as-is (normalize only)
+            # Identify indices with actual content
+            valid_indices = [i for i, d in enumerate(combined_inputs) if d.strip()]
+            valid_items = [combined_inputs[i] for i in valid_indices]
+
+            if valid_items:
+                rewritten_items = _extras_rw.rewrite(
+                    valid_items, 
+                    length_tier=length_tier, 
+                    creative_tier=creative_tier, 
+                    temperature=ai_temp
+                )
+                
+                # Update the structure with the new, context-aware descriptions
+                for idx, new_text in zip(valid_indices, rewritten_items):
+                    base_struct["extras"][idx]["description"] = new_text
+
+
+# Normalize lists first
     base_struct["sports"] = _to_str_list(base_struct.get("sports"))
     base_struct["achievements"] = _to_str_list(base_struct.get("achievements"))
 
+    if ai_enabled:
+        # 1. Rewrite Achievements
+        if base_struct.get("achievements"):
+            base_struct["achievements"] = _extras_rw.rewrite(
+                base_struct["achievements"], 
+                length_tier=length_tier, 
+                creative_tier=creative_tier,
+                temperature=ai_temp
+            )
+
+        if base_struct.get("sports"):
+            base_struct["sports"] = _extras_rw.rewrite(
+                base_struct["sports"], 
+                length_tier=length_tier, 
+                creative_tier=creative_tier,
+                temperature=ai_temp
+            )
+
+        # 3. Rewrite Extras (Description fields)
+        if base_struct.get("extras"):
+            # Extract all descriptions into a list
+            all_descs = [e.get("description", "") for e in base_struct["extras"]]
+            # Identify which ones have text
+            valid_indices = [i for i, d in enumerate(all_descs) if d.strip()]
+            valid_descs = [all_descs[i] for i in valid_indices]
+            
+            if valid_descs:
+                # Rewrite them in one batch
+                rewritten = _extras_rw.rewrite(valid_descs, length_tier, creative_tier, ai_temp)
+                # Inject back into the dictionaries
+                for idx, new_text in zip(valid_indices, rewritten):
+                    base_struct["extras"][idx]["description"] = new_text
 
         
 
     # Proceed with structured enhancement (bullets, achievements, sports, skills)
     struct = _enhance_struct(
-        base_struct, tier, verbosity,
+        base_struct, length_tier, verbosity, # Use length_tier instead of 'tier' (which is undefined now too)
         enforce, job_title, job_desc,
-        tone_crisp, tone_quant, creativity
+        tone_crisp, tone_quant, creativity_val # <--- FIX: Use 'creativity_val'
     )
 
 
@@ -2497,7 +2589,7 @@ def generate_resume():
         }
 
 
-        ai_result  = _call_openai_sections(ai_payload, tier=tier, verbosity=verbosity, temperature=ai_temp)
+        ai_result  = _call_openai_sections(ai_payload, tier=creative_tier, verbosity=verbosity, temperature=ai_temp)
         struct     = _merge_ai_back(struct, ai_result)
     except Exception as e:
         traceback.print_exc()
@@ -2517,7 +2609,7 @@ def generate_resume():
     # build markdown
     md = _markdown_from_struct(struct)
 
-    mode = "negligible" if tier == 0 else ("moderate" if tier == 1 else "greatest")
+    mode = "negligible" if length_tier == 0 else ("moderate" if length_tier <= 2 else "greatest")
     return jsonify(ok=True, structured=struct, markdown=md, mode=mode)
 
 
@@ -2547,8 +2639,17 @@ def preview_template():
     form = (payload.get("form") or {})
     ai_struct = payload.get("structured") or payload.get("ai_structured") or {}
 
-    creativity = int(form.get("creativity") or form.get("style") or 50)
-    tier = _tier_from_creativity(creativity)
+    # Use the new 5-tier mapping helper
+    def _map_v2(v):
+        if v <= 20: return 0
+        if v <= 40: return 1
+        if v <= 60: return 2
+        if v <= 80: return 3
+        return 4
+
+    detail_val = int(form.get("detailLevel") or 50)
+    length_tier = _map_v2(detail_val)
+    tier = length_tier # Keep variable name 'tier' so the rest of the preview function works
 
     # Prefer AI-structured preview when available (any tier).
     if ai_struct:
